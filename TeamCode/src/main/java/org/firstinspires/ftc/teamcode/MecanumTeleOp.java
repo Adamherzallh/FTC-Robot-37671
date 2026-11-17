@@ -80,6 +80,8 @@ public class MecanumTeleOp extends LinearOpMode {
     };
 
     private static final double GRID_STEP_CM = 5.0;
+    // أبعد مسافة نقبلها بين الروبوت وأقرب نقطة آمنة (الروبوت لاصق بالحيطة ≈ 15-20 سم).
+    private static final double MAX_SNAP_CM = 40.0;
     private static final double WAYPOINT_TOLERANCE_CM = 3.0;
     private static final double HOME_TOLERANCE_CM = 5.0;
     private static final double RETURN_GAIN = 0.015;
@@ -218,7 +220,7 @@ public class MecanumTeleOp extends LinearOpMode {
                     } else {
                         returnPath = AStarPlanner.plan(position, HOME);
                         if (returnPath.isEmpty()) {
-                            returnStatus = "No clear route";
+                            returnStatus = "No clear route: check Field X/Y (odometry)";
                         } else {
                             returning = true;
                             nextWaypoint = 1;
@@ -385,16 +387,21 @@ public class MecanumTeleOp extends LinearOpMode {
         private static final int[] MOVE_Y = {0, 0, -1, 1, -1, 1, -1, 1};
 
         static List<FieldPoint> plan(FieldPoint start, FieldPoint goal) {
-            int startX = toGrid(start.x);
-            int startY = toGrid(start.y);
             int goalX = toGrid(goal.x);
             int goalY = toGrid(goal.y);
-
-            // shortcut: start in the wall margin or rounding into a blocked cell gives "No clear route"; snap to the nearest free cell if that happens on the field.
-            if (isPointBlocked(start.x, start.y) || isPointBlocked(goal.x, goal.y)
-                    || isGridBlocked(startX, startY) || isGridBlocked(goalX, goalY)) {
+            if (isPointBlocked(goal.x, goal.y) || isGridBlocked(goalX, goalY)) {
                 return Collections.emptyList();
             }
+
+            // الروبوت قريب من حيطة أو عائق (داخل هامش الأمان): نبدأ من أقرب خلية حرة.
+            int[] startCell = nearestFreeCell(start);
+            if (startCell == null) {
+                return Collections.emptyList();
+            }
+            int startX = startCell[0];
+            int startY = startCell[1];
+            boolean snapped = isPointBlocked(start.x, start.y)
+                    || startX != toGrid(start.x) || startY != toGrid(start.y);
 
             double[][] gScore = new double[GRID_COUNT][GRID_COUNT];
             boolean[][] closed = new boolean[GRID_COUNT][GRID_COUNT];
@@ -417,7 +424,7 @@ public class MecanumTeleOp extends LinearOpMode {
                 closed[current.x][current.y] = true;
 
                 if (current.x == goalX && current.y == goalY) {
-                    return buildPath(parent, goalX, goalY, start, goal);
+                    return buildPath(parent, goalX, goalY, start, goal, snapped);
                 }
 
                 for (int i = 0; i < MOVE_X.length; i++) {
@@ -448,7 +455,7 @@ public class MecanumTeleOp extends LinearOpMode {
 
         /** يرجع من الهدف إلى البداية، يضع النقاط الحقيقية على الطرفين، ثم يختصر. */
         private static List<FieldPoint> buildPath(int[][] parent, int goalX, int goalY,
-                                                  FieldPoint start, FieldPoint goal) {
+                                                  FieldPoint start, FieldPoint goal, boolean snapped) {
             List<FieldPoint> path = new ArrayList<>();
             for (int cell = goalX * GRID_COUNT + goalY; cell >= 0;
                  cell = parent[cell / GRID_COUNT][cell % GRID_COUNT]) {
@@ -458,9 +465,36 @@ public class MecanumTeleOp extends LinearOpMode {
             if (path.size() == 1) {
                 path.add(goal); // البداية والهدف في نفس الخلية.
             }
-            path.set(0, start);
+            if (snapped) {
+                path.add(0, start); // نحتفظ بالخلية الحرة كأول هدف عشان نطلع من الهامش أولًا.
+            } else {
+                path.set(0, start);
+            }
             path.set(path.size() - 1, goal);
             return simplify(path);
+        }
+
+        /** أقرب خلية حرة لمكان الروبوت، أو null إذا أبعد من MAX_SNAP_CM (غالبًا الأودوميتري غلط). */
+        private static int[] nearestFreeCell(FieldPoint p) {
+            int centerX = toGrid(p.x);
+            int centerY = toGrid(p.y);
+            if (!isPointBlocked(p.x, p.y) && !isGridBlocked(centerX, centerY)) {
+                return new int[]{centerX, centerY};
+            }
+
+            int radius = (int) Math.ceil(MAX_SNAP_CM / GRID_STEP_CM);
+            int[] best = null;
+            double bestDistance = MAX_SNAP_CM;
+            for (int x = centerX - radius; x <= centerX + radius; x++) {
+                for (int y = centerY - radius; y <= centerY + radius; y++) {
+                    double distance = Math.hypot(x * GRID_STEP_CM - p.x, y * GRID_STEP_CM - p.y);
+                    if (distance <= bestDistance && !isGridBlocked(x, y)) {
+                        bestDistance = distance;
+                        best = new int[]{x, y};
+                    }
+                }
+            }
+            return best;
         }
 
         /** يحذف النقاط التي يمكن تجاوزها بخط مستقيم آمن. */
