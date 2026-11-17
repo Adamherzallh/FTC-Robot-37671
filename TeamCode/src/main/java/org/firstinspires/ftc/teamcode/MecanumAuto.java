@@ -46,8 +46,7 @@ public class MecanumAuto extends LinearOpMode {
             } else if (!aim(robot)) {
                 shot = "Skipped shooting: BLUE not aligned";
             } else {
-                shoot(robot);
-                shot = "Shot preloads";
+                shot = shoot(robot) ? "Fed preloads" : "Shooter never READY: nothing fed";
             }
             robot.runShooter(false, SHOOTER_RPM);
             String park = driveTo(robot, PARK_SPOT, false, "Park") ? "parked" : "NOT parked";
@@ -104,13 +103,15 @@ public class MecanumAuto extends LinearOpMode {
         return aligned;
     }
 
-    /** يغذي بـ R1 + L2 مع بعض لمدة FEED_SECONDS، بس والشوتر READY (يوقف بين الكرات لين ترجع السرعة). */
-    private void shoot(Robot robot) {
+    /** يغذي بـ R1 + L2 مع بعض لمدة FEED_SECONDS، بس والشوتر READY (يوقف بين الكرات لين ترجع السرعة). يرجع true لو غذّى. */
+    private boolean shoot(Robot robot) {
         ElapsedTime timer = new ElapsedTime();
+        boolean fed = false;
 
         while (opModeIsActive() && timer.seconds() < FEED_SECONDS) {
             robot.update();
             robot.runShooter(true, SHOOTER_RPM);
+            fed |= robot.shooterReady;
             double feedPower = robot.shooterReady ? 1.0 : 0.0;
             robot.intakeMotor.setPower(feedPower);
             robot.servoPort1.setPower(feedPower);
@@ -119,6 +120,7 @@ public class MecanumAuto extends LinearOpMode {
 
         robot.intakeMotor.setPower(0.0);
         robot.servoPort1.setPower(0.0);
+        return fed;
     }
 
     private void show(Robot robot, String step, String status) {
