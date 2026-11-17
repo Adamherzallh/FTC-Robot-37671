@@ -61,8 +61,8 @@ public class MecanumTeleOp extends LinearOpMode {
     private static final double X_POD_OFFSET_INCHES = -(47.0 / 2.0 - 7.0) / CM_PER_INCH;
     private static final double Y_POD_OFFSET_INCHES = -(50.0 / 2.0 - 9.0) / CM_PER_INCH;
 
-    // خريطة الحلبة بالسنتيمتر.
-    private static final double FIELD_SIZE_CM = 361.0;
+    // خريطة الحلبة بالسنتيمتر (BIOBUZZ manual 9.2: 144 in من داخل الحيطان).
+    private static final double FIELD_SIZE_CM = 365.75;
 
     // مكان مركز الروبوت عند البداية، واتجاهه نحو منتصف الحلبة.
     private static final FieldPoint HOME = new FieldPoint(40.0, 40.0);
@@ -74,9 +74,11 @@ public class MecanumTeleOp extends LinearOpMode {
     private static final double ROBOT_CLEARANCE_CM = Math.hypot(47.0, 50.0) / 2.0 + 5.0;
 
     // العوائق: {minX, maxX, minY, maxY} بالسنتيمتر.
+    // HIVE Structure (manual 9.6.1): قاعدة 125.65 × 98.95 سم بنص الحلبة. كتلة كاملة مو رجلين،
+    // لأن الـ CELLs معلقة بين الرجلين وارتفاعها عن الأرض غير معروف.
+    // shortcut: الطول 125.65 على Y (بين حيطة الأحمر والأزرق)؛ لو محور X عندكم هو أحمر→أزرق بدّل X و Y.
     private static final double[][] OBSTACLES = {
-            {131.25, 229.75, 118.0, 123.0},
-            {131.25, 229.75, 238.0, 243.0},
+            {133.40, 232.35, 120.05, 245.70},
     };
 
     private static final double GRID_STEP_CM = 5.0;

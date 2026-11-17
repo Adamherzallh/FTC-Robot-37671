@@ -18,6 +18,6 @@ What the TeleOp reads now. These names differ from the planned ones in [README.m
 
 **Odometry pod offsets:** forward pod -(47/2 - 7) cm, strafe pod -(50/2 - 9) cm from robot centre (robot 47 × 50 cm). Signs unverified; check with Pedro's TwoWheelTuner.
 
-**Return-home field map:** 361 × 361 cm, start at (40, 40) cm facing 45°, two obstacles 98.5 × 5 cm at x 131.25-229.75, y 118-123 and y 238-243. Estimates: match to the real field before trusting autonomous return.
+**Return-home field map (BIOBUZZ 2026-27, Competition Manual section 9):** 365.75 × 365.75 cm inside the walls (144 in), start at (40, 40) cm facing 45°. One obstacle: the HIVE Structure, base 125.65 × 98.95 cm (49.46 × 38.95 in) at field centre, modelled as a solid block x 133.40-232.35, y 120.05-245.70 so routes never pass between its legs (the CELLs hang there and their clearance isn't given). The 125.65 cm side runs red wall to blue wall; if planner X runs red to blue, swap the X and Y ranges. The 4 wall-mounted FLOWERs are left to the wall margin; check their depth from the wall.
 
 **Still to confirm:** drive motor ports, servo and IMU config names, which saved config is active, exact gear ratios on the goBILDA motors (motor labels), odometry signs and scale.
