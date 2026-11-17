@@ -49,7 +49,7 @@ public class MecanumTeleOp extends LinearOpMode {
     private static final double FORWARD_TICKS_TO_INCHES = (50.0 / CM_PER_INCH) / 9889.0;
     private static final double STRAFE_TICKS_TO_INCHES = (50.0 / CM_PER_INCH) / 10119.0;
 
-    // xPodOffset = -(جانب البود الأمامي، اليسار موجب)، yPodOffset = +(موقع بود الجنب للأمام).
+    // الأودوميتري بالنسبة لمركز الروبوت. الإشارات غير مؤكدة: تحقق منها بـ Pedro TwoWheelTuner.
     private static final double X_POD_OFFSET_INCHES = -(47.0 / 2.0 - 7.0) / CM_PER_INCH;
     private static final double Y_POD_OFFSET_INCHES = -(50.0 / 2.0 - 9.0) / CM_PER_INCH;
 
@@ -107,8 +107,6 @@ public class MecanumTeleOp extends LinearOpMode {
             motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         }
-        // الفلاي ويل يدور بحرية عند الإيقاف بدل فرملة مفاجئة.
-        shooterMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         VisionPortal visionPortal = null;
 
@@ -176,8 +174,9 @@ public class MecanumTeleOp extends LinearOpMode {
                 double turn = gamepad1.right_stick_x;
 
                 boolean aimHeld = gamepad1.y;
-                boolean squareTapped = gamepad1.x && !squarePreviouslyPressed;
-                squarePreviouslyPressed = gamepad1.x;
+                boolean squarePressed = gamepad1.x;
+                boolean squareTapped = squarePressed && !squarePreviouslyPressed;
+                squarePreviouslyPressed = squarePressed;
 
                 boolean manualOverride = aimHeld
                         || Math.abs(forward) > STICK_OVERRIDE
