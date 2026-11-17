@@ -41,6 +41,7 @@ public class MecanumTeleOp extends LinearOpMode {
             if (isStopRequested()) {
                 return;
             }
+            gamepad1.xWasPressed(); // ننسى ضغطة SQUARE من وقت INIT عشان ما يبدأ يرجع لحاله
 
             // مكان واتجاه الروبوت لحظة START يصبحان نقطة الصفر (يصفر الـ IMU والإنكودرات والوضع).
             robot.localizer.reset();
@@ -150,7 +151,10 @@ public class MecanumTeleOp extends LinearOpMode {
                 telemetry.addData("Field Y (cm)", "%.1f", robot.position.y);
                 telemetry.addData("Heading from start (deg)", "%.1f", Math.toDegrees(robot.headingOffset));
                 telemetry.addData("Mode", mode);
+                // لقياس أقل قوة تحرك الروبوت (MIN_RETURN_POWER / MIN_RETURN_TURN_POWER): L1 وادفع العصا شوي شوي.
+                telemetry.addData("Drive power F/S/T", "%.2f / %.2f / %.2f", forward, strafe, turn);
                 telemetry.addData("Square return", route == null ? "Ready" : route.status);
+                // shortcut: قراءة البودات مرة ثانية = قراءة مجمّعة زيادة من الـ Expansion Hub كل دورة؛ احذف السطرين بعد فحص الأودوميتري.
                 telemetry.addData("Forward pod ticks", robot.forwardPodPort.getCurrentPosition());
                 telemetry.addData("Strafe pod ticks", robot.strafePodPort.getCurrentPosition());
                 telemetry.addData("Camera", cameraState);

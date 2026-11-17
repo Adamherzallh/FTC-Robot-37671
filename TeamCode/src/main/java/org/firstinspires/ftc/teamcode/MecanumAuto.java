@@ -39,14 +39,22 @@ public class MecanumAuto extends LinearOpMode {
 
             robot.localizer.reset();
 
-            driveTo(robot, SHOOT_SPOT, true, "Drive to shoot spot");
-            aim(robot);
-            shoot(robot);
-            driveTo(robot, PARK_SPOT, false, "Park");
+            // يرمي بس لو وصل نقطة الرمي وتوسّط على BLUE؛ غير كذا مكانه أو اتجاهه مو مضمون، فيروح يصفّ.
+            String shot;
+            if (!driveTo(robot, SHOOT_SPOT, true, "Drive to shoot spot")) {
+                shot = "Skipped shooting: didn't reach shoot spot";
+            } else if (!aim(robot)) {
+                shot = "Skipped shooting: BLUE not aligned";
+            } else {
+                shoot(robot);
+                shot = "Shot preloads";
+            }
+            robot.runShooter(false, SHOOTER_RPM);
+            String park = driveTo(robot, PARK_SPOT, false, "Park") ? "parked" : "NOT parked";
 
             while (opModeIsActive()) {
                 robot.update();
-                show(robot, "Done", "Parked");
+                show(robot, "Done", shot + ", " + park);
             }
 
         } finally {
@@ -59,8 +67,8 @@ public class MecanumAuto extends LinearOpMode {
         }
     }
 
-    /** يمشي لنقطة بطريق A*؛ الشوتر يدور في الطريق لو shooterOn. */
-    private void driveTo(Robot robot, Robot.FieldPoint goal, boolean shooterOn, String step) {
+    /** يمشي لنقطة بطريق A*؛ الشوتر يدور في الطريق لو shooterOn. يرجع true لو وصل. */
+    private boolean driveTo(Robot robot, Robot.FieldPoint goal, boolean shooterOn, String step) {
         robot.update();
         Robot.Route route = new Robot.Route(robot.position, robot.headingOffset, goal, System.nanoTime());
 
@@ -74,25 +82,26 @@ public class MecanumAuto extends LinearOpMode {
 
         robot.drive(0.0, 0.0, 0.0, 1.0);
         show(robot, step, route.status);
+        return route.arrived;
     }
 
-    /** يلف لين BLUE في النص أو يخلص AIM_SECONDS؛ لو ما شافه يرمي باتجاهه الحالي. */
-    private void aim(Robot robot) {
+    /** يلف لين BLUE في النص (true) أو يخلص AIM_SECONDS (false). */
+    private boolean aim(Robot robot) {
         ElapsedTime timer = new ElapsedTime();
+        boolean aligned = false;
 
-        while (opModeIsActive() && timer.seconds() < AIM_SECONDS) {
+        while (opModeIsActive() && !aligned && timer.seconds() < AIM_SECONDS) {
             robot.update();
             AprilTagClusterDetection target = robot.findBlueTarget();
             double turn = Robot.aimTurn(target);
-            if (target != null && turn == 0.0) {
-                break; // متوسط
-            }
+            aligned = target != null && turn == 0.0;
             robot.drive(0.0, 0.0, turn, 1.0);
             robot.runShooter(true, SHOOTER_RPM);
-            show(robot, "Aim", target == null ? "BLUE not visible" : "Aiming at BLUE");
+            show(robot, "Aim", target == null ? "BLUE not visible" : aligned ? "BLUE aligned" : "Aiming at BLUE");
         }
 
         robot.drive(0.0, 0.0, 0.0, 1.0);
+        return aligned;
     }
 
     /** يغذي بـ R1 + L2 مع بعض لمدة FEED_SECONDS، بس والشوتر READY (يوقف بين الكرات لين ترجع السرعة). */
@@ -110,7 +119,6 @@ public class MecanumAuto extends LinearOpMode {
 
         robot.intakeMotor.setPower(0.0);
         robot.servoPort1.setPower(0.0);
-        robot.runShooter(false, SHOOTER_RPM);
     }
 
     private void show(Robot robot, String step, String status) {

@@ -80,16 +80,21 @@ class Robot {
     static final double WAYPOINT_TOLERANCE_CM = 3.0;
     static final double GOAL_TOLERANCE_CM = 5.0;
     static final double RETURN_GAIN = 0.015;
-    static final double MIN_RETURN_POWER = 0.10;
+    // MEASURE: أقل قوة تحرك الروبوت بالقطر (F + S في تيليمتري Drive power) + 0.03. الـ 0.10 علّق بالمحاكاة الأقسى.
+    static final double MIN_RETURN_POWER = 0.15;
     static final double MAX_RETURN_POWER = 0.80;
-    // يرجع لاتجاه البداية (45°) بلف في مكانه: قوة لف لكل راديان، وينتهي داخل ±3°.
+    // يرجع لاتجاه البداية (45°) بلف في مكانه: قوة لف لكل راديان. يبدأ لف بنص الطريق لو انحرف أكثر من 10°،
+    // وينهي داخل ±3°.
     static final double RETURN_TURN_GAIN = 1.0;
     static final double MIN_RETURN_TURN_POWER = 0.10;
     static final double MAX_RETURN_TURN_POWER = 0.40;
     static final double GOAL_HEADING_TOLERANCE_RAD = Math.toRadians(3.0);
-    // نوقف إذا ما قرب من هدفه 2 سم خلال ثانية (صدم شي)، أو بعد 5 ث + الطريق بـ 30 سم/ث + اللف بـ 0.5 راد/ث (G412/G421).
+    static final double TURN_START_RAD = Math.toRadians(10.0);
+    // نوقف إذا ما قرب من هدفه 2 سم خلال ثانية (صدم شي)، أو ما قرب من الاتجاه 1° خلال ثانية وهو يلف
+    // (قوة اللف أقل من الاحتكاك، أو إشارة الـ IMU مقلوبة)، أو بعد 5 ث + الطريق بـ 30 سم/ث + اللف بـ 0.5 راد/ث (G412/G421).
     static final long STALL_CHECK_NS = 1_000_000_000L;
     static final double STALL_MIN_PROGRESS_CM = 2.0;
+    static final double STALL_MIN_TURN_RAD = Math.toRadians(1.0);
     static final long RETURN_TIMEOUT_BASE_NS = 5_000_000_000L;
     static final double RETURN_MIN_SPEED_CM_PER_S = 30.0;
     static final double RETURN_MIN_TURN_RAD_PER_S = 0.5;
@@ -311,6 +316,7 @@ class Robot {
         final FieldPoint goal;
         final List<FieldPoint> path;
         boolean active;
+        boolean arrived; // وصل الهدف واتجاهه صح (AUTO يرمي بس لو true)
         String status;
         // قوى هذي الدورة بإطار الروبوت.
         double forward;
@@ -323,6 +329,9 @@ class Robot {
         private int stallWaypoint = -1;
         private long stallCheckTime;
         private double stallCheckDistance;
+        private boolean turning;
+        private long turnCheckTime;
+        private double turnCheckOffset;
 
         Route(FieldPoint start, double headingOffset, FieldPoint goal, long now) {
             this.goal = goal;
@@ -330,6 +339,7 @@ class Robot {
             if (start.distanceTo(goal) <= GOAL_TOLERANCE_CM
                     && Math.abs(headingOffset) <= GOAL_HEADING_TOLERANCE_RAD) {
                 path = Collections.emptyList();
+                arrived = true;
                 status = "Already there";
             } else {
                 path = AStarPlanner.plan(start, goal);
@@ -360,15 +370,33 @@ class Robot {
             }
             if (atGoal && headingDone) {
                 cancel("Arrived");
+                arrived = true;
                 return;
             }
 
             // يلف في مكانه بس بعيد عن الحيطان والعوائق (كل اتجاه آمن هناك) أو عند الهدف.
             // اللف وهو ماشي يزحلق الروبوت عن الطريق. لف موجب = مع عقارب الساعة، يلغي انحراف عكسها.
-            if (!headingDone && (atGoal || !AStarPlanner.isPointBlocked(position.x, position.y))) {
+            if (!turning && (atGoal || (Math.abs(headingOffset) > TURN_START_RAD
+                    && !AStarPlanner.isPointBlocked(position.x, position.y)))) {
+                turning = true;
+                turnCheckTime = now;
+                turnCheckOffset = Math.abs(headingOffset);
+            }
+            if (turning && headingDone) {
+                turning = false;
+            }
+            if (turning) {
+                if (now - turnCheckTime > STALL_CHECK_NS) {
+                    if (turnCheckOffset - Math.abs(headingOffset) < STALL_MIN_TURN_RAD) {
+                        cancel("Stopped: not turning (turn power too low, or IMU sign)");
+                        return;
+                    }
+                    turnCheckTime = now;
+                    turnCheckOffset = Math.abs(headingOffset);
+                }
                 turn = Math.copySign(Range.clip(RETURN_TURN_GAIN * Math.abs(headingOffset),
                         MIN_RETURN_TURN_POWER, MAX_RETURN_TURN_POWER), headingOffset);
-                stallWaypoint = -1; // اللف ما يُحسب توقف؛ فحص التقدم يبدأ من جديد بعده
+                stallWaypoint = -1; // اللف ما يُحسب توقف بالمشي؛ فحص التقدم يبدأ من جديد بعده
                 return;
             }
 

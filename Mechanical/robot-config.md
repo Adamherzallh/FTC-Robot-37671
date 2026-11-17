@@ -22,9 +22,13 @@ What the TeleOp reads now. These names differ from the planned ones in [README.m
 
 **Code layout:** `Robot.java` holds the hardware names, calibration, field map, A* planner and route driving; `MecanumTeleOp` (Mecanum Drive) and `MecanumAuto` (Mecanum Auto) both use it, so change calibration in one place only.
 
-**TeleOp extras:** L1 = slow mode (40% drive). SQUARE drives the route back to START, then turns in place to the 45° start heading (it only turns where the robot is clear of walls and the HIVE).
+**TeleOp extras:** L1 = slow mode (40% drive). SQUARE drives the route back to START, then turns in place to the 45° start heading. Mid-route it only turns in place if more than 10° off and clear of walls and the HIVE; it turns until within 3°. If a turn gains less than 1° in a second, the return stops with "not turning" (turn power too low, or IMU sign flipped). A SQUARE press during INIT is ignored.
 
-**AUTO (`Mecanum Auto`):** spins the shooter to 2400 RPM while driving to `SHOOT_SPOT` (80, 80), aims at BLUE for up to 2 s, feeds with the R1 servo and L2 intake together for 4 s (only while the shooter is READY), then parks at `PARK_SPOT` (40, 120). Both spots are placeholders near START: measure real ones and set them in `MecanumAuto.java`. The TeleOp carries on from where AUTO ended if it is started within 60 s (same match). If returns or AUTO stop with "no progress", the drive needs more than 0.10 power to creep: raise `MIN_RETURN_POWER` in `Robot.java` to just above the power where the robot starts moving.
+**AUTO (`Mecanum Auto`):** spins the shooter to 2400 RPM while driving to `SHOOT_SPOT` (80, 80), aims at BLUE for up to 2 s, feeds with the R1 servo and L2 intake together for 4 s (only while the shooter is READY), then parks at `PARK_SPOT` (40, 120). It shoots only if it reached the shoot spot and centred BLUE; otherwise it skips shooting and parks, and the "Done" line says why. Both spots are placeholders near START: measure real ones and set them in `MecanumAuto.java`.
+
+**AUTO → TeleOp hand-off:** a TeleOp started within 60 s of AUTO ending (practice too) starts from where AUTO ended; INIT shows "Start pose: where AUTO ended". If you put the robot back at START, wait a minute before pressing START.
+
+**Creep power (measure):** in TeleOp hold L1 and push the left stick slowly forward, sideways and diagonally; note "Drive power F/S/T" when the robot starts to move. Set `MIN_RETURN_POWER` (now 0.15) to the largest F + S seen + 0.03. Do the same with the right stick for `MIN_RETURN_TURN_POWER` (now 0.10): T + 0.03. "No progress" or "not turning" stops mean these are too low.
 
 **BIOBUZZ manual checks (TU09):**
 - R102: starting size must fit an 18 in (45.7 cm) cube; R105: max 18 × 24 × 29 in during the match. The robot is recorded as 47 × 50 cm, which is over 18 in on both sides. Measure it; if it really is that size it won't pass inspection.
