@@ -20,4 +20,12 @@ What the TeleOp reads now. These names differ from the planned ones in [README.m
 
 **Return-home field map (BIOBUZZ 2026-27, Competition Manual section 9):** 365.75 × 365.75 cm inside the walls (144 in), start at (40, 40) cm facing 45°. One obstacle: the HIVE Structure, base 125.65 × 98.95 cm (49.46 × 38.95 in) at field centre, modelled as a solid block x 133.40-232.35, y 120.05-245.70 so routes never pass between its legs (the CELLs hang there and their clearance isn't given). The 125.65 cm side runs red wall to blue wall; if planner X runs red to blue, swap the X and Y ranges. The 4 wall-mounted FLOWERs are left to the wall margin; check their depth from the wall.
 
+**BIOBUZZ manual checks (TU09):**
+- R102: starting size must fit an 18 in (45.7 cm) cube; R105: max 18 × 24 × 29 in during the match. The robot is recorded as 47 × 50 cm, which is over 18 in on both sides. Measure it; if it really is that size it won't pass inspection.
+- G304: the start must touch the wall, be outside the LOADING ZONE, on your alliance side. Measure that pose and set `HOME` / `START_HEADING_RAD` to it (the planner accepts a wall-touching HOME).
+- G407: hold at most 4 POLLEN at a time; the intake has no limit in code.
+- R704: don't open Camera Stream on the Driver Station during matches.
+- R501/R502: record drive motor and CR servo part numbers to show they're legal.
+- Auto-aim only knows BLUE clusters; a red-alliance match needs a colour switch.
+
 **Still to confirm:** drive motor ports, servo and IMU config names, which saved config is active, exact gear ratios on the goBILDA motors (motor labels), odometry signs and scale.

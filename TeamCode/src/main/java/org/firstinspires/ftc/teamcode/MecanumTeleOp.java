@@ -89,10 +89,11 @@ public class MecanumTeleOp extends LinearOpMode {
     private static final double RETURN_GAIN = 0.015;
     private static final double MIN_RETURN_POWER = 0.10;
     private static final double MAX_RETURN_POWER = 0.80;
-    // الحلبة 3.6 م: الرجعة تاخذ أقل من 10 ث. وإذا ما تحرك 3 سم بثانية (صدم شي) نوقف (G412/G421).
-    private static final long RETURN_TIMEOUT_NS = 15_000_000_000L;
+    // نوقف الرجعة إذا ما قرب من هدفه 2 سم خلال ثانية (صدم شي)، أو بعد 5 ث + طول الطريق بسرعة 30 سم/ث (G412/G421).
     private static final long STALL_CHECK_NS = 1_000_000_000L;
-    private static final double STALL_MIN_PROGRESS_CM = 3.0;
+    private static final double STALL_MIN_PROGRESS_CM = 2.0;
+    private static final long RETURN_TIMEOUT_BASE_NS = 5_000_000_000L;
+    private static final double RETURN_MIN_SPEED_CM_PER_S = 30.0;
 
     @Override
     public void runOpMode() {
@@ -183,8 +184,10 @@ public class MecanumTeleOp extends LinearOpMode {
             List<FieldPoint> returnPath = Collections.emptyList();
             int nextWaypoint = 0;
             long returnStarted = 0;
+            long returnTimeoutNs = 0;
             long stallCheckTime = 0;
-            FieldPoint stallCheckPoint = HOME;
+            double stallCheckDistance = 0.0;
+            int stallWaypoint = -1;
             String returnStatus = "Ready";
 
             while (opModeIsActive()) {
@@ -232,8 +235,9 @@ public class MecanumTeleOp extends LinearOpMode {
                             returning = true;
                             nextWaypoint = 1;
                             returnStarted = now;
-                            stallCheckTime = now;
-                            stallCheckPoint = position;
+                            returnTimeoutNs = RETURN_TIMEOUT_BASE_NS
+                                    + (long) (pathLength(returnPath) / RETURN_MIN_SPEED_CM_PER_S * 1e9);
+                            stallWaypoint = -1;
                             returnStatus = "A* route planned";
                         }
                     }
@@ -247,27 +251,35 @@ public class MecanumTeleOp extends LinearOpMode {
                 if (returning) {
                     mode = "Returning by planned route";
 
-                    if (now - returnStarted > RETURN_TIMEOUT_NS) {
+                    if (now - returnStarted > returnTimeoutNs) {
                         returning = false;
                         returnStatus = "Timed out";
                     } else if (position.distanceTo(HOME) <= HOME_TOLERANCE_CM) {
                         returning = false;
                         returnStatus = "At START";
-                    } else if (now - stallCheckTime > STALL_CHECK_NS
-                            && position.distanceTo(stallCheckPoint) < STALL_MIN_PROGRESS_CM) {
-                        returning = false;
-                        returnStatus = "Stopped: not moving (blocked?)";
                     } else {
-                        if (now - stallCheckTime > STALL_CHECK_NS) {
-                            stallCheckTime = now;
-                            stallCheckPoint = position;
-                        }
                         while (nextWaypoint < returnPath.size() - 1
                                 && position.distanceTo(returnPath.get(nextWaypoint)) <= WAYPOINT_TOLERANCE_CM) {
                             nextWaypoint++;
                         }
 
                         FieldPoint target = returnPath.get(nextWaypoint);
+                        double targetDistance = position.distanceTo(target);
+
+                        // التقدم = كم قربنا من الهدف الحالي، مو كم تحركنا (الدوران أو الانزلاق على حيطة ما يُحسب).
+                        if (nextWaypoint != stallWaypoint) {
+                            stallWaypoint = nextWaypoint;
+                            stallCheckTime = now;
+                            stallCheckDistance = targetDistance;
+                        } else if (now - stallCheckTime > STALL_CHECK_NS) {
+                            if (stallCheckDistance - targetDistance < STALL_MIN_PROGRESS_CM) {
+                                returning = false;
+                                returnStatus = "Stopped: no progress (blocked?)";
+                            }
+                            stallCheckTime = now;
+                            stallCheckDistance = targetDistance;
+                        }
+
                         double dx = target.x - position.x;
                         double dy = target.y - position.y;
 
@@ -276,8 +288,8 @@ public class MecanumTeleOp extends LinearOpMode {
                         double robotRight = dx * Math.sin(fieldHeading) - dy * Math.cos(fieldHeading);
                         double demand = Math.abs(robotForward) + Math.abs(robotRight);
 
-                        if (demand > 0.0001) {
-                            double power = Range.clip(RETURN_GAIN * position.distanceTo(target),
+                        if (returning && demand > 0.0001) {
+                            double power = Range.clip(RETURN_GAIN * targetDistance,
                                     MIN_RETURN_POWER, MAX_RETURN_POWER);
                             forward = robotForward * power / demand;
                             strafe = robotRight * power / demand;
@@ -382,6 +394,14 @@ public class MecanumTeleOp extends LinearOpMode {
         return new FieldPoint(
                 HOME.x + forwardCm * START_COS - leftCm * START_SIN,
                 HOME.y + forwardCm * START_SIN + leftCm * START_COS);
+    }
+
+    private static double pathLength(List<FieldPoint> path) {
+        double length = 0.0;
+        for (int i = 1; i < path.size(); i++) {
+            length += path.get(i - 1).distanceTo(path.get(i));
+        }
+        return length;
     }
 
     private static final class FieldPoint {
