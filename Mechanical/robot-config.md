@@ -1,0 +1,23 @@
+# Current robot config (used by `MecanumTeleOp`)
+
+What the TeleOp reads now. These names differ from the planned ones in [README.md](README.md); if the robot moves to the planned names, change the strings in code too. "?" = not confirmed yet.
+
+| Device | Hub / port | Config name | Type in config | Code settings | Notes |
+|--------|------------|-------------|----------------|---------------|-------|
+| Front-left drive | Control Hub, port ? | `frontLeft` | ? | REVERSE, BRAKE | Mecanum |
+| Front-right drive | Control Hub, port ? | `frontRight` | ? | FORWARD, BRAKE | Mecanum |
+| Back-left drive | Control Hub, port ? | `backLeft` | ? | REVERSE, BRAKE | Mecanum |
+| Back-right drive | Control Hub, port ? | `backRight` | ? | FORWARD, BRAKE | Mecanum |
+| Intake motor | Expansion Hub motor 0 | `intakeMotor` | goBILDA 5202/3/4 (exact ratio ?) | R2 = full power, BRAKE | An earlier "can't find intakeMotor" error means the active config lacked this name |
+| Shooter motor | Expansion Hub motor 1 | `shooter` | goBILDA 5202/3/4 (exact ratio ?) | L2 = full power, BRAKE | FLOAT suggested if it's a flywheel |
+| CR servo | Expansion Hub servo 1 | `intakeServoRight` ? | CR servo | R1 = full power, REVERSE | Config name not confirmed: a mismatch crashes at init |
+| Forward odometry pod | Expansion Hub encoder 2 | `odoForward` | DcMotor (encoder only) | Encoder FORWARD, 9889 ticks per 50 cm | Sign and scale unverified |
+| Strafe odometry pod | Expansion Hub encoder 3 | `odoStrafe` | DcMotor (encoder only) | Encoder FORWARD, 10119 ticks per 50 cm | Sign and scale unverified |
+| IMU | Control Hub (built in) | `imu` ? | REV internal IMU | Logo RIGHT, USB FORWARD | Hub was moved: re-check orientation |
+| Webcam | USB | `Webcam 1` | Webcam | 1280×720 MJPEG, AprilTag | DS warns no camera calibration |
+
+**Odometry pod offsets:** forward pod -(47/2 - 7) cm, strafe pod -(50/2 - 9) cm from robot centre (robot 47 × 50 cm). Signs unverified; check with Pedro's TwoWheelTuner.
+
+**Return-home field map:** 361 × 361 cm, start at (40, 40) cm facing 45°, two obstacles 98.5 × 5 cm at x 131.25-229.75, y 118-123 and y 238-243. Estimates: match to the real field before trusting autonomous return.
+
+**Still to confirm:** drive motor ports, servo and IMU config names, which saved config is active, exact gear ratios on the goBILDA motors (motor labels), odometry signs and scale.
