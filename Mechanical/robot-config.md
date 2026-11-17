@@ -9,7 +9,7 @@ What the TeleOp reads now. These names differ from the planned ones in [README.m
 | Back-left drive | Control Hub, port ? | `backLeft` | ? | REVERSE, BRAKE | Mecanum |
 | Back-right drive | Control Hub, port ? | `backRight` | ? | FORWARD, BRAKE | Mecanum |
 | Intake motor | Expansion Hub motor 0 | `intakeMotor` | goBILDA 5202/3/4 (exact ratio ?) | L2 = full power, BRAKE | An earlier "can't find intakeMotor" error means the active config lacked this name |
-| Shooter motor | Expansion Hub motor 1 + encoder 1 | `shooter` | goBILDA 5202/3/4, 6000 RPM 1:1 (28 counts/rev) | R2 = hold target RPM (start 2400, D-pad ±100, 1000-5000), FLOAT, coasts when released | 95 mm solid wheel, ~5 mm ball compression. Motor power and encoder must be on the same port number (1), or the hub's speed loop runs away. Tune RPM on the field |
+| Shooter motor | Expansion Hub motor 1 + encoder 1 | `shooter` | goBILDA 5202/3/4, 6000 RPM 1:1 (28 counts/rev) | R2 = hold target RPM (start 2400, D-pad ±100, 1000-3000), FLOAT, coasts when released | 95 mm solid wheel, ~5 mm ball compression. Motor power and encoder must be on the same port number (1), or the hub's speed loop runs away. Tune RPM on the field |
 | CR servo | Expansion Hub servo 1 | `intakeServoRight` ? | CR servo | R1 = full power, REVERSE | Config name not confirmed: a mismatch crashes at init |
 | Forward odometry pod | Expansion Hub encoder 2 | `odoForward` | DcMotor (encoder only) | Encoder FORWARD, 9889 ticks per 50 cm | Sign and scale unverified |
 | Strafe odometry pod | Expansion Hub encoder 3 | `odoStrafe` | DcMotor (encoder only) | Encoder FORWARD, 10119 ticks per 50 cm | Sign and scale unverified |

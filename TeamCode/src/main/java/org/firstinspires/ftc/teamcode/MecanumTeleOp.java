@@ -45,7 +45,7 @@ public class MecanumTeleOp extends LinearOpMode {
     private static final double SHOOTER_START_RPM = 2400.0;
     private static final double SHOOTER_RPM_STEP = 100.0;
     private static final double SHOOTER_MIN_RPM = 1000.0;
-    private static final double SHOOTER_MAX_RPM = 5000.0;
+    private static final double SHOOTER_MAX_RPM = 3000.0;
     private static final double STICK_OVERRIDE = 0.12;
 
     private static final double AIM_GAIN = 0.015;
