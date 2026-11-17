@@ -5,6 +5,9 @@ The user is the team's **mechanical lead**, so expect hardware questions
 (drivetrains, intakes, lifts, gearing, motor/servo choice, CAD, wiring) as
 often as code ones.
 
+## How to explain
+- Code: just list the changes; assume Java/FTC knowledge, skip the why unless asked.
+
 ## Layout
 - `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/` - our OpModes go here.
 - `FtcRobotController/` - FIRST's SDK app. Don't edit; copy samples out of
