@@ -82,14 +82,17 @@ public class MecanumTeleOp extends LinearOpMode {
     };
 
     private static final double GRID_STEP_CM = 5.0;
-    // أبعد مسافة نقبلها بين الروبوت وأقرب نقطة آمنة (الروبوت لاصق بالحيطة ≈ 15-20 سم).
+    // أبعد قفزة نقبلها من نقطة داخل الهامش إلى أقرب خلية آمنة (من روبوت لاصق بالحيطة ≈ 5-20 سم).
     private static final double MAX_SNAP_CM = 40.0;
     private static final double WAYPOINT_TOLERANCE_CM = 3.0;
     private static final double HOME_TOLERANCE_CM = 5.0;
     private static final double RETURN_GAIN = 0.015;
     private static final double MIN_RETURN_POWER = 0.10;
     private static final double MAX_RETURN_POWER = 0.80;
-    private static final long RETURN_TIMEOUT_NS = 45_000_000_000L;
+    // الحلبة 3.6 م: الرجعة تاخذ أقل من 10 ث. وإذا ما تحرك 3 سم بثانية (صدم شي) نوقف (G412/G421).
+    private static final long RETURN_TIMEOUT_NS = 15_000_000_000L;
+    private static final long STALL_CHECK_NS = 1_000_000_000L;
+    private static final double STALL_MIN_PROGRESS_CM = 3.0;
 
     @Override
     public void runOpMode() {
@@ -180,6 +183,8 @@ public class MecanumTeleOp extends LinearOpMode {
             List<FieldPoint> returnPath = Collections.emptyList();
             int nextWaypoint = 0;
             long returnStarted = 0;
+            long stallCheckTime = 0;
+            FieldPoint stallCheckPoint = HOME;
             String returnStatus = "Ready";
 
             while (opModeIsActive()) {
@@ -227,6 +232,8 @@ public class MecanumTeleOp extends LinearOpMode {
                             returning = true;
                             nextWaypoint = 1;
                             returnStarted = now;
+                            stallCheckTime = now;
+                            stallCheckPoint = position;
                             returnStatus = "A* route planned";
                         }
                     }
@@ -246,7 +253,15 @@ public class MecanumTeleOp extends LinearOpMode {
                     } else if (position.distanceTo(HOME) <= HOME_TOLERANCE_CM) {
                         returning = false;
                         returnStatus = "At START";
+                    } else if (now - stallCheckTime > STALL_CHECK_NS
+                            && position.distanceTo(stallCheckPoint) < STALL_MIN_PROGRESS_CM) {
+                        returning = false;
+                        returnStatus = "Stopped: not moving (blocked?)";
                     } else {
+                        if (now - stallCheckTime > STALL_CHECK_NS) {
+                            stallCheckTime = now;
+                            stallCheckPoint = position;
+                        }
                         while (nextWaypoint < returnPath.size() - 1
                                 && position.distanceTo(returnPath.get(nextWaypoint)) <= WAYPOINT_TOLERANCE_CM) {
                             nextWaypoint++;
@@ -334,6 +349,7 @@ public class MecanumTeleOp extends LinearOpMode {
                 telemetry.addData("Camera", cameraState);
                 telemetry.addData("BLUE visible", blueTarget != null);
                 if (blueTarget != null) {
+                    telemetry.addData("BLUE target", blueTarget.metadata.name);
                     telemetry.addData("BLUE bearing (deg)", "%.1f", blueTarget.ftcPose.bearing);
                 }
                 telemetry.addData("Intake power", intakePower);
@@ -389,21 +405,17 @@ public class MecanumTeleOp extends LinearOpMode {
         private static final int[] MOVE_Y = {0, 0, -1, 1, -1, 1, -1, 1};
 
         static List<FieldPoint> plan(FieldPoint start, FieldPoint goal) {
-            int goalX = toGrid(goal.x);
-            int goalY = toGrid(goal.y);
-            if (isPointBlocked(goal.x, goal.y) || isGridBlocked(goalX, goalY)) {
-                return Collections.emptyList();
-            }
-
-            // الروبوت قريب من حيطة أو عائق (داخل هامش الأمان): نبدأ من أقرب خلية حرة.
+            // البداية أو الهدف داخل هامش الأمان (لاصق بالحيطة، مثل وضع البداية القانوني G304):
+            // نخطط من/إلى أقرب خلية حرة، ونضيف النقطة الحقيقية كقفزة قصيرة على الطرف.
             int[] startCell = nearestFreeCell(start);
-            if (startCell == null) {
+            int[] goalCell = nearestFreeCell(goal);
+            if (startCell == null || goalCell == null) {
                 return Collections.emptyList();
             }
             int startX = startCell[0];
             int startY = startCell[1];
-            boolean snapped = isPointBlocked(start.x, start.y)
-                    || startX != toGrid(start.x) || startY != toGrid(start.y);
+            int goalX = goalCell[0];
+            int goalY = goalCell[1];
 
             double[][] gScore = new double[GRID_COUNT][GRID_COUNT];
             boolean[][] closed = new boolean[GRID_COUNT][GRID_COUNT];
@@ -426,7 +438,8 @@ public class MecanumTeleOp extends LinearOpMode {
                 closed[current.x][current.y] = true;
 
                 if (current.x == goalX && current.y == goalY) {
-                    return buildPath(parent, goalX, goalY, start, goal, snapped);
+                    return buildPath(parent, goalX, goalY, start, goal,
+                            isSnapped(start, startX, startY), isSnapped(goal, goalX, goalY));
                 }
 
                 for (int i = 0; i < MOVE_X.length; i++) {
@@ -457,7 +470,8 @@ public class MecanumTeleOp extends LinearOpMode {
 
         /** يرجع من الهدف إلى البداية، يضع النقاط الحقيقية على الطرفين، ثم يختصر. */
         private static List<FieldPoint> buildPath(int[][] parent, int goalX, int goalY,
-                                                  FieldPoint start, FieldPoint goal, boolean snapped) {
+                                                  FieldPoint start, FieldPoint goal,
+                                                  boolean startSnapped, boolean goalSnapped) {
             List<FieldPoint> path = new ArrayList<>();
             for (int cell = goalX * GRID_COUNT + goalY; cell >= 0;
                  cell = parent[cell / GRID_COUNT][cell % GRID_COUNT]) {
@@ -465,15 +479,24 @@ public class MecanumTeleOp extends LinearOpMode {
             }
             Collections.reverse(path);
             if (path.size() == 1) {
-                path.add(goal); // البداية والهدف في نفس الخلية.
+                path.add(path.get(0)); // البداية والهدف في نفس الخلية: طرفين نقدر نبدلهم.
             }
-            if (snapped) {
-                path.add(0, start); // نحتفظ بالخلية الحرة كأول هدف عشان نطلع من الهامش أولًا.
+            // الطرف المنقول نحتفظ بخليته الحرة ونضيف النقطة الحقيقية؛ غير ذلك النقطة تحل محل الخلية.
+            if (startSnapped) {
+                path.add(0, start);
             } else {
                 path.set(0, start);
             }
-            path.set(path.size() - 1, goal);
+            if (goalSnapped) {
+                path.add(goal);
+            } else {
+                path.set(path.size() - 1, goal);
+            }
             return simplify(path);
+        }
+
+        private static boolean isSnapped(FieldPoint p, int cellX, int cellY) {
+            return isPointBlocked(p.x, p.y) || cellX != toGrid(p.x) || cellY != toGrid(p.y);
         }
 
         /** أقرب خلية حرة لمكان الروبوت، أو null إذا أبعد من MAX_SNAP_CM (غالبًا الأودوميتري غلط). */
