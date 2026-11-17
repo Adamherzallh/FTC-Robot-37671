@@ -115,7 +115,7 @@ public class MecanumTeleOp extends LinearOpMode {
             motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         }
-        // الفلاي ويل يكمل يدور لوحده لما نترك L2 بدل ما يوقف فجأة.
+        // الفلاي ويل يكمل يدور لوحده لما نترك R2 بدل ما يوقف فجأة.
         shooterMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         VisionPortal visionPortal = null;
@@ -148,7 +148,7 @@ public class MecanumTeleOp extends LinearOpMode {
                     .addProcessor(aprilTag)
                     .build();
 
-            telemetry.addLine("R2: Intake | L2: Shooter | R1: Servo | D-pad UP/DOWN: Shooter RPM\n"
+            telemetry.addLine("R2: Shooter | L2: Intake | R1: Servo | D-pad UP/DOWN: Shooter RPM\n"
                     + "TRIANGLE: Aim at BLUE | SQUARE: Plan route home\n"
                     + "Move a stick or press SQUARE to cancel return.\n"
                     + "Keep robot still when pressing START.");
@@ -290,7 +290,7 @@ public class MecanumTeleOp extends LinearOpMode {
                 backLeft.setPower((forward - strafe + turn) * scale);
                 backRight.setPower((forward + strafe - turn) * scale);
 
-                double intakePower = gamepad1.right_trigger > TRIGGER_THRESHOLD ? 1.0 : 0.0;  // R2
+                double intakePower = gamepad1.left_trigger > TRIGGER_THRESHOLD ? 1.0 : 0.0;   // L2
                 double servoPower = gamepad1.right_bumper ? 1.0 : 0.0;                          // R1
                 intakeMotor.setPower(intakePower);
                 servoPort1.setPower(servoPower);
@@ -303,7 +303,7 @@ public class MecanumTeleOp extends LinearOpMode {
                 }
                 shooterTargetRpm = Range.clip(shooterTargetRpm, SHOOTER_MIN_RPM, SHOOTER_MAX_RPM);
 
-                boolean shooterOn = gamepad1.left_trigger > TRIGGER_THRESHOLD;  // L2
+                boolean shooterOn = gamepad1.right_trigger > TRIGGER_THRESHOLD;  // R2
                 // مود السرعة بهدف صفر يفرمل بقوة، فنرجع لمود القوة عشان العجلة تكمل لوحدها.
                 if (shooterOn != shooterVelocityMode) {
                     shooterMotor.setMode(shooterOn
@@ -335,7 +335,7 @@ public class MecanumTeleOp extends LinearOpMode {
                 telemetry.addData("Intake power", intakePower);
                 telemetry.addData("Shooter target RPM", "%.0f", shooterTargetRpm);
                 telemetry.addData("Shooter actual RPM", "%.0f", shooterRpm);
-                telemetry.addData("Shooter", shooterOn ? "ON (L2)" : "off");
+                telemetry.addData("Shooter", shooterOn ? "ON (R2)" : "off");
                 telemetry.addData("Servo port 1 power (R1)", servoPower);
                 telemetry.addData("Planned route points", returning ? returnPath.size() : 0);
                 telemetry.update();
