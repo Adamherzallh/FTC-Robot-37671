@@ -7,6 +7,7 @@ import com.pedropathing.revhub.localizers.Encoder;
 import com.pedropathing.revhub.localizers.RevHubIMU;
 import com.pedropathing.revhub.localizers.TwoWheelConfig;
 import com.pedropathing.revhub.localizers.TwoWheelLocalizer;
+import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -39,6 +40,7 @@ public class MecanumTeleOp extends LinearOpMode {
     private static final double DRIVE_SPEED = 1.0;
     private static final double DRIVE_RAMP_SECONDS = 0.150;
     private static final double TRIGGER_THRESHOLD = 0.1;
+    private static final double STICK_OVERRIDE = 0.12;
 
     // goBILDA 6000 RPM (1:1) = 28 عدّة لكل لفة. عجلة 95 مم صلبة، ضغط ~5 مم.
     private static final double SHOOTER_TICKS_PER_REV = 28.0;
@@ -46,7 +48,6 @@ public class MecanumTeleOp extends LinearOpMode {
     private static final double SHOOTER_RPM_STEP = 100.0;
     private static final double SHOOTER_MIN_RPM = 1000.0;
     private static final double SHOOTER_MAX_RPM = 3000.0;
-    private static final double STICK_OVERRIDE = 0.12;
 
     private static final double AIM_GAIN = 0.015;
     private static final double MAX_AIM_POWER = 0.25;
@@ -126,6 +127,11 @@ public class MecanumTeleOp extends LinearOpMode {
         // الفلاي ويل يكمل يدور لوحده لما نترك R2 بدل ما يوقف فجأة.
         shooterMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
+        // كل قراءات الإنكودر تجي من قراءة مجمّعة وحدة لكل هب بدل رحلة لكل قراءة (لوب أسرع = أودوميتري أدق).
+        for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
+            hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
+        }
+
         VisionPortal visionPortal = null;
 
         try {
@@ -175,7 +181,6 @@ public class MecanumTeleOp extends LinearOpMode {
             double rampedStrafe = 0.0;
             long previousDriveTime = System.nanoTime();
 
-            boolean squarePreviouslyPressed = false;
             boolean returning = false;
 
             double shooterTargetRpm = SHOOTER_START_RPM;
@@ -199,9 +204,7 @@ public class MecanumTeleOp extends LinearOpMode {
                 double turn = gamepad1.right_stick_x;
 
                 boolean aimHeld = gamepad1.y;
-                boolean squarePressed = gamepad1.x;
-                boolean squareTapped = squarePressed && !squarePreviouslyPressed;
-                squarePreviouslyPressed = squarePressed;
+                boolean squareTapped = gamepad1.xWasPressed();  // SQUARE
 
                 boolean manualOverride = aimHeld
                         || Math.abs(forward) > STICK_OVERRIDE
@@ -371,7 +374,6 @@ public class MecanumTeleOp extends LinearOpMode {
                 telemetry.addData("Servo port 1 power (R1)", servoPower);
                 telemetry.addData("Planned route points", returning ? returnPath.size() : 0);
                 telemetry.update();
-                sleep(20);
             }
 
         } finally {
