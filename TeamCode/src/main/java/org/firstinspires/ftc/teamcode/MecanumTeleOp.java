@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.Range;
 
@@ -38,6 +39,13 @@ public class MecanumTeleOp extends LinearOpMode {
     private static final double DRIVE_SPEED = 1.0;
     private static final double DRIVE_RAMP_SECONDS = 0.150;
     private static final double TRIGGER_THRESHOLD = 0.1;
+
+    // goBILDA 6000 RPM (1:1) = 28 عدّة لكل لفة. عجلة 95 مم صلبة، ضغط ~5 مم.
+    private static final double SHOOTER_TICKS_PER_REV = 28.0;
+    private static final double SHOOTER_START_RPM = 2400.0;
+    private static final double SHOOTER_RPM_STEP = 100.0;
+    private static final double SHOOTER_MIN_RPM = 1000.0;
+    private static final double SHOOTER_MAX_RPM = 5000.0;
     private static final double STICK_OVERRIDE = 0.12;
 
     private static final double AIM_GAIN = 0.015;
@@ -86,7 +94,7 @@ public class MecanumTeleOp extends LinearOpMode {
         DcMotor backLeft = hardwareMap.get(DcMotor.class, "backLeft");
         DcMotor backRight = hardwareMap.get(DcMotor.class, "backRight");
         DcMotor intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor"); // Expansion Hub port 0
-        DcMotor shooterMotor = hardwareMap.get(DcMotor.class, "shooter");    // Expansion Hub port 1
+        DcMotorEx shooterMotor = hardwareMap.get(DcMotorEx.class, "shooter"); // Expansion Hub port 1 + encoder 1
         CRServo servoPort1 = hardwareMap.get(CRServo.class, "intakeServoRight");
 
         // Expansion Hub: port 2 = odoForward، port 3 = odoStrafe. للقراءة فقط (معايرة).
@@ -107,6 +115,8 @@ public class MecanumTeleOp extends LinearOpMode {
             motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         }
+        // الفلاي ويل يكمل يدور لوحده لما نترك L2 بدل ما يوقف فجأة.
+        shooterMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         VisionPortal visionPortal = null;
 
@@ -138,7 +148,7 @@ public class MecanumTeleOp extends LinearOpMode {
                     .addProcessor(aprilTag)
                     .build();
 
-            telemetry.addLine("R2: Intake | L2: Shooter | R1: Servo\n"
+            telemetry.addLine("R2: Intake | L2: Shooter | R1: Servo | D-pad UP/DOWN: Shooter RPM\n"
                     + "TRIANGLE: Aim at BLUE | SQUARE: Plan route home\n"
                     + "Move a stick or press SQUARE to cancel return.\n"
                     + "Keep robot still when pressing START.");
@@ -159,6 +169,9 @@ public class MecanumTeleOp extends LinearOpMode {
 
             boolean squarePreviouslyPressed = false;
             boolean returning = false;
+
+            double shooterTargetRpm = SHOOTER_START_RPM;
+            boolean shooterVelocityMode = false;
 
             List<FieldPoint> returnPath = Collections.emptyList();
             int nextWaypoint = 0;
@@ -278,11 +291,31 @@ public class MecanumTeleOp extends LinearOpMode {
                 backRight.setPower((forward + strafe - turn) * scale);
 
                 double intakePower = gamepad1.right_trigger > TRIGGER_THRESHOLD ? 1.0 : 0.0;  // R2
-                double shooterPower = gamepad1.left_trigger > TRIGGER_THRESHOLD ? 1.0 : 0.0;  // L2
                 double servoPower = gamepad1.right_bumper ? 1.0 : 0.0;                          // R1
                 intakeMotor.setPower(intakePower);
-                shooterMotor.setPower(shooterPower);
                 servoPort1.setPower(servoPower);
+
+                if (gamepad1.dpadUpWasPressed()) {
+                    shooterTargetRpm += SHOOTER_RPM_STEP;
+                }
+                if (gamepad1.dpadDownWasPressed()) {
+                    shooterTargetRpm -= SHOOTER_RPM_STEP;
+                }
+                shooterTargetRpm = Range.clip(shooterTargetRpm, SHOOTER_MIN_RPM, SHOOTER_MAX_RPM);
+
+                boolean shooterOn = gamepad1.left_trigger > TRIGGER_THRESHOLD;  // L2
+                // مود السرعة بهدف صفر يفرمل بقوة، فنرجع لمود القوة عشان العجلة تكمل لوحدها.
+                if (shooterOn != shooterVelocityMode) {
+                    shooterMotor.setMode(shooterOn
+                            ? DcMotor.RunMode.RUN_USING_ENCODER : DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+                    shooterVelocityMode = shooterOn;
+                }
+                if (shooterOn) {
+                    shooterMotor.setVelocity(shooterTargetRpm * SHOOTER_TICKS_PER_REV / 60.0);
+                } else {
+                    shooterMotor.setPower(0);
+                }
+                double shooterRpm = shooterMotor.getVelocity() * 60.0 / SHOOTER_TICKS_PER_REV;
 
                 telemetry.addData("Robot X from start (cm)", "%.1f", pose.x() * CM_PER_INCH);
                 telemetry.addData("Robot Y from start (cm)", "%.1f", pose.y() * CM_PER_INCH);
@@ -300,7 +333,9 @@ public class MecanumTeleOp extends LinearOpMode {
                     telemetry.addData("BLUE bearing (deg)", "%.1f", blueTarget.ftcPose.bearing);
                 }
                 telemetry.addData("Intake power", intakePower);
-                telemetry.addData("Shooter power", shooterPower);
+                telemetry.addData("Shooter target RPM", "%.0f", shooterTargetRpm);
+                telemetry.addData("Shooter actual RPM", "%.0f", shooterRpm);
+                telemetry.addData("Shooter", shooterOn ? "ON (L2)" : "off");
                 telemetry.addData("Servo port 1 power (R1)", servoPower);
                 telemetry.addData("Planned route points", returning ? returnPath.size() : 0);
                 telemetry.update();
@@ -308,6 +343,8 @@ public class MecanumTeleOp extends LinearOpMode {
             }
 
         } finally {
+            // تغيير المود يجبر إرسال قوة 0؛ setPower(0) وحده قد يُتجاهل ويبقى هدف السرعة شغال.
+            shooterMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             for (DcMotor motor : poweredMotors) {
                 motor.setPower(0);
             }
