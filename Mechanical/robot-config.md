@@ -9,7 +9,7 @@ What the TeleOp reads now. These names differ from the planned ones in [README.m
 | Back-left drive | Control Hub, port ? | `backLeft` | ? | REVERSE, BRAKE | Mecanum |
 | Back-right drive | Control Hub, port ? | `backRight` | ? | FORWARD, BRAKE | Mecanum |
 | Intake motor | Expansion Hub motor 0 | `intakeMotor` | goBILDA 5202/3/4 (exact ratio ?) | L2 = full power, BRAKE | An earlier "can't find intakeMotor" error means the active config lacked this name |
-| Shooter motor | Expansion Hub motor 1 + encoder 1 | `shooter` | goBILDA 5202/3/4, 6000 RPM 1:1 (28 counts/rev) | R2 = hold target RPM (start 2400, D-pad ±100, 1000-3000), FLOAT, coasts when released | 95 mm solid wheel, ~5 mm ball compression. Motor power and encoder must be on the same port number (1), or the hub's speed loop runs away. Tune RPM on the field |
+| Shooter motor | Expansion Hub motor 1 + encoder 1 | `shooter` | goBILDA 5202/3/4, 6000 RPM 1:1 (28 counts/rev) | R2 = hold target RPM (start 2400, D-pad ±100, 1000-3000), FLOAT, coasts when released. Gamepad rumbles and telemetry says READY within ±50 RPM (drops out past ±100) | 95 mm solid wheel, ~5 mm ball compression. Motor power and encoder must be on the same port number (1), or the hub's speed loop runs away. Tune RPM on the field |
 | CR servo | Expansion Hub servo 1 | `intakeServoRight` ? | CR servo | R1 = full power, REVERSE | Config name not confirmed: a mismatch crashes at init |
 | Forward odometry pod | Expansion Hub encoder 2 | `odoForward` | DcMotor (encoder only) | Encoder FORWARD, 9889 ticks per 50 cm | Sign and scale unverified |
 | Strafe odometry pod | Expansion Hub encoder 3 | `odoStrafe` | DcMotor (encoder only) | Encoder FORWARD, 10119 ticks per 50 cm | Sign and scale unverified |
@@ -19,6 +19,12 @@ What the TeleOp reads now. These names differ from the planned ones in [README.m
 **Odometry pod offsets:** forward pod -(47/2 - 7) cm, strafe pod -(50/2 - 9) cm from robot centre (robot 47 × 50 cm). Signs unverified; check with Pedro's TwoWheelTuner.
 
 **Return-home field map (BIOBUZZ 2026-27, Competition Manual section 9):** 365.75 × 365.75 cm inside the walls (144 in), start at (40, 40) cm facing 45°. One obstacle: the HIVE Structure, base 125.65 × 98.95 cm (49.46 × 38.95 in) at field centre, modelled as a solid block x 133.40-232.35, y 120.05-245.70 so routes never pass between its legs (the CELLs hang there and their clearance isn't given). The 125.65 cm side runs red wall to blue wall; if planner X runs red to blue, swap the X and Y ranges. The 4 wall-mounted FLOWERs are left to the wall margin; check their depth from the wall.
+
+**Code layout:** `Robot.java` holds the hardware names, calibration, field map, A* planner and route driving; `MecanumTeleOp` (Mecanum Drive) and `MecanumAuto` (Mecanum Auto) both use it, so change calibration in one place only.
+
+**TeleOp extras:** L1 = slow mode (40% drive). SQUARE drives the route back to START, then turns in place to the 45° start heading (it only turns where the robot is clear of walls and the HIVE).
+
+**AUTO (`Mecanum Auto`):** spins the shooter to 2400 RPM while driving to `SHOOT_SPOT` (80, 80), aims at BLUE for up to 2 s, feeds with the R1 servo and L2 intake together for 4 s (only while the shooter is READY), then parks at `PARK_SPOT` (40, 120). Both spots are placeholders near START: measure real ones and set them in `MecanumAuto.java`. The TeleOp carries on from where AUTO ended if it is started within 60 s (same match). If returns or AUTO stop with "no progress", the drive needs more than 0.10 power to creep: raise `MIN_RETURN_POWER` in `Robot.java` to just above the power where the robot starts moving.
 
 **BIOBUZZ manual checks (TU09):**
 - R102: starting size must fit an 18 in (45.7 cm) cube; R105: max 18 × 24 × 29 in during the match. The robot is recorded as 47 × 50 cm, which is over 18 in on both sides. Measure it; if it really is that size it won't pass inspection.
