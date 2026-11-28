@@ -26,16 +26,20 @@ M4 = 4.3
 PIN_D = 3.0                     # guide pin, press fit in plate, rides in the 3 mm groove
 PIN_R, PIN_TH = 122.3, 10.0     # groove centre radius; pin angle (hood-frame 5..55 over travel)
 
-MOD = 1.5                       # gear module
-SECTOR_N, PINION_N = 100, 20    # sector is part of a 100T gear: ratio 5:1
-SECTOR_R = MOD * SECTOR_N / 2   # 75
-PINION_R = MOD * PINION_N / 2   # 15
+MOD = 2.0                       # gear module
+SECTOR_N, PINION_N = 124, 26    # ring sector is part of a 124T gear: ratio 4.77:1
+SECTOR_R = MOD * SECTOR_N / 2   # 124, at the hood rim
+PINION_R = MOD * PINION_N / 2   # 26
 PINION_TH = 14.0                # pinion direction from the shaft, deg
-CD = SECTOR_R + PINION_R        # 90
-PIN_C = (CD * math.cos(PINION_TH * D2R), CD * math.sin(PINION_TH * D2R))  # (87.33, 21.77)
+CD = SECTOR_R + PINION_R        # 150: pinion and servo sit outside the hood sweep
+PIN_C = (CD * math.cos(PINION_TH * D2R), CD * math.sin(PINION_TH * D2R))  # (145.54, 36.29)
 SECTOR_X = (5.0, 11.0)          # bolted to the +x fan plate's outer face
-PINION_X = (6.0, 11.0)
-SECTOR_K = range(-4, 16)        # tooth centres at 14 + 3.6k deg: -0.4 .. 68 deg
+PINION_X = (7.0, 11.0)
+SECTOR_K = range(-5, 20)        # 25 teeth at 14 + 2.903k deg: -0.5 .. 69.2 deg
+SECTOR_R_IN = 98.0
+SECTOR_BOLTS = [(105, 3), (115, 3), (105, 61), (115, 61)]   # (r, deg) hood frame, M4 into heat-set inserts
+SECTOR_NAME = f'Hood ring {SECTOR_N}T m{MOD:g}'
+PINION_NAME = f'Servo pinion {PINION_N}T m{MOD:g}'
 
 CHAIN_P, SPROCKET_N, LINKS = 6.35, 16, 54          # #25 placeholder: confirm goBILDA's pitch
 CHAIN_C = (LINKS - SPROCKET_N) * CHAIN_P / 2        # 120.65
@@ -46,16 +50,25 @@ MOTOR_C = (CHAIN_C * math.cos(MOTOR_TH * D2R), CHAIN_C * math.sin(MOTOR_TH * D2R
 MOTOR_D, MOTOR_LEN = 36.0, 90.0                     # PLACEHOLDER 5203 1:1 body
 CHAIN_X = (-92.0, -89.0)                            # sprocket plane, outboard of the -x plate
 
-STANDOFFS = [(-40.0, -80.0), (-120.0, 40.0), (155.0, 60.0)]
+STANDOFFS = [(-40.0, -80.0), (-120.0, 40.0), (160.0, -55.0)]
+HEX_AF = 12.0                   # 12 mm hex M5 standoffs, cut to length
+HEX_AC = HEX_AF * 2 / math.sqrt(3)   # 13.86 across corners
+M5 = 5.3
 OUTLINE = [(-135, -125), (175, -125), (175, 75), (110, 75), (60, 50), (15, 30), (-110, 58), (-135, 58)]
 MOUNT_Z = -117.0
 MOUNT_Y = [-120 + 24 * i for i in range(13)]        # 24 mm = 3 x goBILDA 8 mm grid
 
-# servo 2000-0025-0003, PLACEHOLDER sizes: body 40 x 20, spline 10 mm from the +z end
-SERVO_TOP_X = 12.0              # body top face (spline side); spline Ø5.9 x 4 reaches x 8
-SERVO_TAB_X = 22.0              # tabs sit on 3 mm spacers on the +x plate (outer face x 19)
+# servo 2000-0025-0003, PLACEHOLDER sizes: body 40 x 20 x 38.5, spline 10 mm from the +z end.
+# Inside the plates: spline points +x into the gear plane, body runs -x from its top face.
+SERVO_TOP_X = 6.0               # body x -32.5..6, spline x 6..10
+SERVO_TAB_X = (-6.5, -4.0)      # tabs sit on the -x face of the bracket wall
 SERVO_BODY = (PIN_C[0] - 10, PIN_C[0] + 10, PIN_C[1] - 30, PIN_C[1] + 10)
 SERVO_HOLES = [(PIN_C[0] + dy, PIN_C[1] - 10 + dz) for dy in (-5, 5) for dz in (-24.75, 24.75)]
+# servo cartridge bracket: wall x -4..2, 4 legs x 2..13 screwed through the +x plate
+BRACKET_WALL_X = (-4.0, 2.0)
+BRACKET_LEGS = [(130.34, 68.19), (160.74, 68.19), (136.04, -8.01), (155.04, -8.01)]
+BRACKET_U = (math.cos(PINION_TH * D2R), math.sin(PINION_TH * D2R))   # slot direction = line of centres
+INSERT_D = 5.6                  # M4 heat-set insert pocket
 
 
 # ---------------- helpers ----------------
@@ -137,6 +150,15 @@ def extrude(comp, s, dist, pick='max', name=None):
     return b
 
 
+def hex_post(comp, y, z, x0, x1, name, af=None, rot=0.0):
+    # 12 mm A/F hex standoff from x0 to x1, M5 bore shown as a Ø5.3 hole
+    rc = (af or HEX_AF) / math.sqrt(3)
+    s = sketch_at(comp, x0)
+    poly(s, [(y + rc * math.cos(rot + k * math.pi / 3), z + rc * math.sin(rot + k * math.pi / 3)) for k in range(6)])
+    circle(s, y, z, M5)
+    return extrude(comp, s, x1 - x0, name=name)
+
+
 def cyl(comp, y, z, x0, x1, d, name):
     s = sketch_at(comp, x0)
     circle(s, y, z, d)
@@ -207,14 +229,15 @@ def build_shaft_ext():
     print('shaft now to x', round(body7.boundingBox.maxPoint.x * 10, 1))
 
 
-def _plate(comp, xs, name, extra):
+def _plate(comp, xs, name, extra, pin=True):
     s = sketch_at(comp, xs[0])
     s[0].name = name
     poly(s, OUTLINE)
     circle(s, 0, 0, BRG_D)
-    circle(s, PIN_R * math.cos(PIN_TH * D2R), PIN_R * math.sin(PIN_TH * D2R), PIN_D)
+    if pin:
+        circle(s, PIN_R * math.cos(PIN_TH * D2R), PIN_R * math.sin(PIN_TH * D2R), PIN_D)
     for y, z in STANDOFFS:
-        circle(s, y, z, M4)
+        circle(s, y, z, M5)
     for y in MOUNT_Y:
         circle(s, y, MOUNT_Z, M4)
     extra(s)
@@ -231,14 +254,15 @@ def build_plates():
             for dz in (-8, 8):                           # PLACEHOLDER 16 mm square M4 pattern
                 slot(s, (MOTOR_C[0] + dy, MOTOR_C[1] + dz), u, 3.0, M4)
 
-    def servo_holes(s):
-        y0, y1, z0, z1 = SERVO_BODY
-        poly(s, [(y0 - 1, z0 - 1), (y1 + 1, z0 - 1), (y1 + 1, z1 + 1), (y0 - 1, z1 + 1)])
-        for h in SERVO_HOLES:
-            circle(s, h[0], h[1], M4)
+    def cartridge_holes(s):
+        # 4 leg screws in slots along the line of centres: -0.2..+0.5 mm sets the gear backlash
+        for (ly, lz) in BRACKET_LEGS:
+            c = (ly + 0.15 * BRACKET_U[0], lz + 0.15 * BRACKET_U[1])
+            slot(s, c, BRACKET_U, 0.35, M4)
+        circle(s, PIN_C[0], PIN_C[1], 14.0)            # access to the pinion's M3 screw
 
     a = _plate(comp, PLATE_MX, 'Side plate -x (chain)', motor_holes)
-    b = _plate(comp, PLATE_PX, 'Side plate +x (servo)', servo_holes)
+    b = _plate(comp, PLATE_PX, 'Side plate +x (servo)', cartridge_holes, pin=False)
     for bd in (a, b):
         bb = bd.boundingBox
         print(bd.name, 'x', round(bb.minPoint.x * 10, 1), round(bb.maxPoint.x * 10, 1), 'vol cm3', round(bd.volume, 1))
@@ -251,18 +275,18 @@ def build_gears():
     pts, rf, prf = gear_pts(0, 0, SECTOR_R, SECTOR_N, centres)
     half = math.pi / SECTOR_N
     t0, t1 = centres[0] - half, centres[-1] + half
-    r_in = 30.0
+    r_in = SECTOR_R_IN
     outline = [(r_in * math.cos(t0), r_in * math.sin(t0)), (rf * math.cos(t0), rf * math.sin(t0))]
     outline += pts
     outline += [(rf * math.cos(t1), rf * math.sin(t1))]
     outline += arc_pts(0, 0, r_in, t1, t0, 24)[:-1]
     s = sketch_at(comp, SECTOR_X[0])
-    s[0].name = 'Sector'
+    s[0].name = 'Ring sector'
     poly(s, outline)
-    for r, th in ((40, 15), (40, 50), (64, 3), (64, 61)):
+    for r, th in SECTOR_BOLTS:
         circle(s, r * math.cos(th * D2R), r * math.sin(th * D2R), M4)
-    sec = extrude(comp, s, 'hood_gear_t', name='Hood sector 100T m1.5')
-    # pinion: gap faces the shaft (194 deg), so teeth sit at 203 + 18k
+    sec = extrude(comp, s, 'hood_gear_t', name=SECTOR_NAME)
+    # pinion: gap faces the shaft (PINION_TH + 180), teeth offset by half a pitch
     cy, cz = PIN_C
     pc = [(PINION_TH + 180 + 180.0 / PINION_N + 360.0 / PINION_N * k) * D2R for k in range(PINION_N)]
     ppts, _, _ = gear_pts(cy, cz, PINION_R, PINION_N, pc)
@@ -270,7 +294,7 @@ def build_gears():
     s2[0].name = 'Pinion'
     poly(s2, ppts)
     circle(s2, cy, cz, 6.0)                      # PLACEHOLDER: match the servo hub
-    pin = extrude(comp, s2, PINION_X[1] - PINION_X[0], name='Servo pinion 20T m1.5')
+    pin = extrude(comp, s2, PINION_X[1] - PINION_X[0], name=PINION_NAME)
     for bd in (sec, pin):
         print(bd.name, 'vol cm3', round(bd.volume, 2), 'faces', bd.faces.count)
 
@@ -303,26 +327,106 @@ def build_drive():
 def build_servo():
     comp = get_comp('Hood Servo 2000-0025-0003 (placeholder)')
     y0, y1, z0, z1 = SERVO_BODY
-    s = sketch_at(comp, SERVO_TOP_X)
+    s = sketch_at(comp, SERVO_TOP_X - 38.5)
     poly(s, [(y0, z0), (y1, z0), (y1, z1), (y0, z1)])
     extrude(comp, s, 38.5, name='Servo body')
-    s = sketch_at(comp, SERVO_TAB_X)
+    s = sketch_at(comp, SERVO_TAB_X[0])
     poly(s, [(y0, z0 - 7.25), (y1, z0 - 7.25), (y1, z1 + 7.25), (y0, z1 + 7.25)])
     for h in SERVO_HOLES:
         circle(s, h[0], h[1], M4)
-    extrude(comp, s, 2.5, name='Servo tabs')
-    cyl(comp, PIN_C[0], PIN_C[1], 8.0, SERVO_TOP_X, 5.9, 'Servo spline')
+    extrude(comp, s, SERVO_TAB_X[1] - SERVO_TAB_X[0], name='Servo tabs')
+    cyl(comp, PIN_C[0], PIN_C[1], SERVO_TOP_X, SERVO_TOP_X + 4.0, 5.9, 'Servo spline')
     print('servo ok')
+
+
+def _hull(points):
+    pts = sorted(set(points))
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, hi = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(hi) >= 2 and cross(hi[-2], hi[-1], p) <= 0:
+            hi.pop()
+        hi.append(p)
+    return lo[:-1] + hi[:-1]
+
+
+def build_bracket():
+    # printed servo cartridge: wall the servo drops into, 4 legs screwed through the +x plate
+    comp = get_comp('Servo Cartridge Bracket')
+    ring = []
+    for ly, lz in BRACKET_LEGS:
+        ring += [(round(ly + 5.5 * math.cos(k * math.pi / 18), 4), round(lz + 5.5 * math.sin(k * math.pi / 18), 4)) for k in range(36)]
+    s = sketch_at(comp, BRACKET_WALL_X[0])
+    s[0].name = 'Bracket wall'
+    poly(s, _hull(ring))
+    y0, y1, z0, z1 = SERVO_BODY
+    poly(s, [(y0 - 0.3, z0 - 0.3), (y1 + 0.3, z0 - 0.3), (y1 + 0.3, z1 + 0.3), (y0 - 0.3, z1 + 0.3)])
+    for h in SERVO_HOLES:
+        circle(s, h[0], h[1], INSERT_D)             # M4 heat-set inserts for the tab screws
+    wall = extrude(comp, s, BRACKET_WALL_X[1] - BRACKET_WALL_X[0], name='Servo cartridge bracket')
+    legs = adsk.core.ObjectCollection.create()
+    for i, (ly, lz) in enumerate(BRACKET_LEGS):
+        s = sketch_at(comp, BRACKET_WALL_X[1])
+        circle(s, ly, lz, 10.0)
+        circle(s, ly, lz, INSERT_D)                 # M4 insert, screw from outside the +x plate
+        legs.add(extrude(comp, s, PLATE_PX[0] - BRACKET_WALL_X[1], name=f'leg {i + 1}'))
+    ci = comp.features.combineFeatures.createInput(wall, legs)
+    ci.operation = adsk.fusion.FeatureOperations.JoinFeatureOperation
+    comp.features.combineFeatures.add(ci)
+    bb = wall.boundingBox
+    print(wall.name, 'vol cm3', round(wall.volume, 2), 'x', round(bb.minPoint.x * 10, 1), round(bb.maxPoint.x * 10, 1),
+          'y', round(bb.minPoint.y * 10, 1), round(bb.maxPoint.y * 10, 1), 'z', round(bb.minPoint.z * 10, 1), round(bb.maxPoint.z * 10, 1))
 
 
 def build_hardware():
     comp = get_comp('Standoffs + Guide Pins')
     for i, (y, z) in enumerate(STANDOFFS):
-        cyl(comp, y, z, PLATE_MX[1], PLATE_PX[0], 8.0, f'Standoff {i + 1} (92 mm)')
+        hex_post(comp, y, z, PLATE_MX[1], PLATE_PX[0], f'Standoff {i + 1} (12 hex M5, {PLATE_PX[0] - PLATE_MX[1]:.0f} mm)')
     py, pz = PIN_R * math.cos(PIN_TH * D2R), PIN_R * math.sin(PIN_TH * D2R)
     cyl(comp, py, pz, PLATE_MX[0], -75.0, PIN_D, 'Guide pin -x (dowel 3x10)')
-    cyl(comp, py, pz, 3.0, PLATE_PX[1], PIN_D, 'Guide pin +x (dowel 3x16)')
+    # no +x pin: the ring gear covers the +x groove
     print('hardware ok')
+
+
+# ---------------- squeeze liner ----------------
+BALL_D = 71.1
+WHEEL_R = 48.0
+SQUEEZE = 4.5                          # mm of ball squeeze; reprint the shim to tune (3 / 4.5 / 6)
+SHIM_R_OUT = 120.0                     # hood liner's inner surface
+SHIM_R_IN = WHEEL_R + BALL_D - SQUEEZE # 114.6
+SHIM_TH = (-2.0, 71.6)                 # liner span, hood frame (alpha = 0)
+SHIM_LEAD = 12.0                       # deg of lead-in ramp at the entry (bottom) end
+SHIM_X = (-64.5, -7.5)                 # slots between the hood's 7 mm liner ribs (x -65 / -7), 0.5 mm each side
+BALL_PATH_R = (WHEEL_R + SHIM_R_IN) / 2
+
+
+def build_shim():
+    comp = get_comp('Hood Squeeze Liner')
+    a0, a1 = SHIM_TH[0] * D2R, SHIM_TH[1] * D2R
+    lead = SHIM_LEAD * D2R
+    r_entry = SHIM_R_OUT - 0.6          # 0.6 mm feather edge at the entry so it prints
+    inner = []
+    n = 40
+    for i in range(n + 1):
+        t = a0 + (a1 - a0) * i / n
+        if t - a0 < lead:
+            f = (t - a0) / lead
+            f = f * f * (3 - 2 * f)     # smooth ramp
+            r = r_entry + (SHIM_R_IN - r_entry) * f
+        else:
+            r = SHIM_R_IN
+        inner.append((r * math.cos(t), r * math.sin(t)))
+    outer = arc_pts(0, 0, SHIM_R_OUT, a1, a0, n)
+    s = sketch_at(comp, SHIM_X[0])
+    s[0].name = 'Squeeze liner'
+    poly(s, inner + outer)
+    set_param('hood_squeeze', SQUEEZE, 'Ball squeeze set by the hood liner shim')
+    b = extrude(comp, s, SHIM_X[1] - SHIM_X[0], name=f'Squeeze liner ({SQUEEZE} mm squeeze)')
+    print(b.name, 'vol cm3', round(b.volume, 2), 'gap', round(SHIM_R_IN - WHEEL_R, 1))
 
 
 # ---------------- check ----------------
@@ -335,7 +439,7 @@ def check(alphas=(-45, -40, -30, -20, -10, 0, 5)):
         for b in occ.bRepBodies:
             allb.append(b)
     by = {b.name: b for b in allb}
-    moving = [by['Body2'], by['Hood sector 100T m1.5']]
+    moving = [by['Body2']] + [b for b in allb if b.name.startswith(('Hood ring', 'Hood sector', 'Squeeze liner'))]
     fixed = [b for b in allb if b not in moving and b.name not in ('Body1', 'Body7')]
     spinning = [by['Body1'], by['Body7']]
 
@@ -360,7 +464,7 @@ def check(alphas=(-45, -40, -30, -20, -10, 0, 5)):
             t = tbm.copy(mv)
             tbm.transform(t, m)
             for f in fixed + spinning:
-                if mv.name.startswith('Hood sector') and f.name.startswith('Servo pinion') and al != 0:
+                if mv.name.startswith(('Hood ring', 'Hood sector')) and f.name.startswith('Servo pinion') and al != 0:
                     continue   # pinion turns with the sector; only check the meshed pose
                 tf = tbm.copy(f)
                 tt = tbm.copy(t)
