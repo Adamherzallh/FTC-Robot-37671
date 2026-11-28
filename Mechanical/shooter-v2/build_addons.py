@@ -354,7 +354,7 @@ def build_servo():
     for h in SERVO_HOLES:
         circle(s, h[0], h[1], M4)
     extrude(comp, s, SERVO_TAB_X[1] - SERVO_TAB_X[0], name='Servo tabs')
-    cyl(comp, PIN_C[0], PIN_C[1], SERVO_TOP_X, SERVO_TOP_X + 4.0, 5.9, 'Servo spline')
+    cyl(comp, PIN_C[0], PIN_C[1], SERVO_TOP_X, SERVO_TOP_X + 4.0, 6.0, 'Servo spline (hub fit)')
     print('servo ok')
 
 

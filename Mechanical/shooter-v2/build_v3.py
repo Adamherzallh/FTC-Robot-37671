@@ -1,0 +1,365 @@
+# shooter v2, V3 layout: real goBILDA sizes, a new hood on bearings, and a full shaft stack where every part touches.
+# Loads build_addons.py (helpers, ring gear, servo, cartridge, plates), then overrides its layout numbers.
+# Run in Fusion: exec this file, then build_v3(), build_motion_v3(), apply_colors_v3(), and the checks.
+#
+# Sources (goBILDA drawings/spec sheets, cross-checked; motor and bearing also measured from goBILDA STEP in Strafer V4.1):
+#   5203-2402-0001: 107.5 face to encoder back (107.7 with rounding, used here), Ø36, shaft 23.5 past face, M4 on a 16 mm square
+#   1611-0514-4008 flanged bearing: 8 mm REX bore, Ø14 body, 5 overall, flange Ø15 x 1
+#   1309-0016-4008 sonic hub: Ø32 x 8, REX bore.  3614-0014-0096 Rhino: Ø96 x 32, Ø14 round bore
+#   3302-4008-0014 14T clamping sprocket, 8 mm pitch: PD 36, OD 39.9, plate 2.8, 10.8 long with hub
+#   goBILDA chain: 8 mm pitch (05B, 3 mm inner width, 5 mm rollers)
+import math, adsk.core, adsk.fusion
+exec(open(r'C:\Users\Adamh\OneDrive\Desktop\FTC-Robot\Mechanical\shooter-v2\build_addons.py').read(), globals())
+
+# ---------------- layout ----------------
+LANE = (-73.0, 5.0)                     # ball lane between the hood plates: Ø71.1 ball, 3.45 mm each side
+LANE_C = (LANE[0] + LANE[1]) / 2        # -34
+FAN_T = 6.0
+FAN_MX = (LANE[0] - FAN_T, LANE[0])     # -79..-73
+FAN_PX = (LANE[1], LANE[1] + FAN_T)     # 5..11
+HOOD_R_OUT = 122.0                      # fan plates reach the ring gear's tooth root
+HOOD_TH = (-2.0, 72.0)                  # hood span at alpha 0 (same as before)
+LINER_R_IN = WHEEL_R + BALL_D - SQUEEZE # 114.6: 4.5 mm squeeze built into the hood
+LINER_R_OUT = 120.0
+LEAD_DEG = 10.0                         # entry lead-in
+RIB_X = [(-55.0, -51.0), (-17.0, -13.0)]
+RIB_R = 124.0
+HUB_R = 14.0                            # fan plate boss round the bearing
+
+BRG_OD, BRG_FL_D, BRG_FL_T = 14.0, 15.0, 1.0
+BRG_D = BRG_OD                          # side plate bearing bore
+PLATE_MX = (-88.0, -82.0)
+PLATE_PX = (29.0, 35.0)                 # inner gap 111 = motor 107.7 + 3.3
+WHEEL_A, WHEEL_B, WHEEL_BORE = (-68.0, -36.0), (-36.0, -4.0), 14.0
+HUB_X, HUB_D = (-4.0, 4.0), 32.0
+SPACER_D = 10.0                         # clears the bearing outer race
+SHAFT_X = (-107.0, 41.0)
+# bearings: (x0, x1, flange at x0?)
+BRG_SIDE_M = (-89.0, -84.0, True)
+BRG_HOOD_M = (-80.0, -75.0, True)
+BRG_HOOD_P = (7.0, 12.0, False)
+BRG_SIDE_P = (31.0, 36.0, False)
+SPACERS = [(-93.0, -89.0), (-84.0, -80.0), (4.0, 7.0), (12.0, 31.0), (36.0, 37.0)]
+STEP_SPACER = ((-75.0, -72.0), (-72.0, -68.0), 20.0)   # Ø10 through the fan plate bore, Ø20 face on the wheel
+ECLIPS = [(-104.5, -103.8), (37.0, 37.7)]
+
+CHAIN_P, SPROCKET_N, LINKS = 8.0, 14, 44
+CHAIN_C = (LINKS - SPROCKET_N) * CHAIN_P / 2            # 120.0
+SPROCKET_PD, SPROCKET_OD = 36.0, 39.9
+SPR_PLATE = (-95.8, -93.0)              # 2.8 sprocket plate (chain plane), hub outboard
+SPR_HUB = (-103.8, -95.8)               # 8 mm clamping hub
+SPR_HUB_D = 20.0                        # PLACEHOLDER hub OD
+CHAIN_ENV = (-98.4, -90.4)              # 8 mm wide envelope round the 2.8 plate; 2.4 mm off the -x plate
+MOTOR_C = (CHAIN_C * math.cos(MOTOR_TH * D2R), CHAIN_C * math.sin(MOTOR_TH * D2R))
+MOTOR_D, MOTOR_LEN, MOTOR_SHAFT = 36.0, 107.7, 23.5
+
+SECTOR_X = (FAN_PX[1], FAN_PX[1] + 6.0)  # ring gear 11..17
+PINION_X = (13.0, 17.0)
+SERVO_TOP_X = 12.0
+SERVO_TAB_X = (-0.5, 2.0)
+BRACKET_WALL_X = (2.0, 8.0)
+PIN_R, PIN_TH = 110.0, 20.0             # -x guide pin; groove 15..65 deg in the hood = hard stops at alpha +5 / -45
+GROOVE_W, GROOVE_D = 3.2, 2.5
+
+NEW = adsk.fusion.FeatureOperations.NewBodyFeatureOperation
+JOIN = adsk.fusion.FeatureOperations.JoinFeatureOperation
+CUT = adsk.fusion.FeatureOperations.CutFeatureOperation
+
+
+def ext_op(comp, s, dist, op, target=None, pick='max', name=None):
+    sk, x = s
+    sk.isComputeDeferred = False
+    profs = [sk.profiles.item(i) for i in range(sk.profiles.count)]
+    sel = [max(profs, key=lambda p: p.areaProperties().area)] if pick == 'max' else [p for p in profs if pick(p)]
+    coll = adsk.core.ObjectCollection.create()
+    for p in sel:
+        coll.add(p)
+    n = sk.xDirection.crossProduct(sk.yDirection)
+    ei = comp.features.extrudeFeatures.createInput(coll, op)
+    ei.setDistanceExtent(False, V.createByReal((1 if n.x > 0 else -1) * dist * CM))
+    if target is not None:
+        ei.participantBodies = [target]
+    f = comp.features.extrudeFeatures.add(ei)
+    if op == NEW and name:
+        f.bodies.item(0).name = name
+    return f.bodies.item(0) if f.bodies.count else None
+
+
+def ring_body(comp, x0, x1, d_out, d_in, name, y=0.0, z=0.0):
+    s = sketch_at(comp, x0)
+    circle(s, y, z, d_out)
+    if d_in:
+        circle(s, y, z, d_in)
+        return ext_op(comp, s, x1 - x0, NEW, pick=lambda p: p.profileLoops.count == 2, name=name)
+    return ext_op(comp, s, x1 - x0, NEW, name=name)
+
+
+def add_ring(comp, body, x0, x1, d_out, d_in, y=0.0, z=0.0):
+    s = sketch_at(comp, x0)
+    circle(s, y, z, d_out)
+    circle(s, y, z, d_in)
+    ext_op(comp, s, x1 - x0, JOIN, target=body, pick=lambda p: p.profileLoops.count == 2)
+
+
+def bearing(comp, spec, name):
+    x0, x1, flange_at_x0 = spec
+    if flange_at_x0:
+        b = ring_body(comp, x0, x0 + BRG_FL_T, BRG_FL_D, 8.0, name)
+        add_ring(comp, b, x0 + BRG_FL_T, x1, BRG_OD, 8.0)
+    else:
+        b = ring_body(comp, x0, x1 - BRG_FL_T, BRG_OD, 8.0, name)
+        add_ring(comp, b, x1 - BRG_FL_T, x1, BRG_FL_D, 8.0)
+    return b
+
+
+def sprocket(comp, name, y=0.0, z=0.0):
+    b = ring_body(comp, SPR_PLATE[0], SPR_PLATE[1], SPROCKET_OD, 8.0, name, y, z)
+    add_ring(comp, b, SPR_HUB[0], SPR_HUB[1], SPR_HUB_D, 8.0, y, z)
+    return b
+
+
+def archive_originals():
+    """Hide the hand-modelled hood, wheel and shaft and drop the old liner. Originals are kept for reference."""
+    for o in list(root.occurrences):
+        n = o.component.name
+        if (n == 'Hood' and o.component.bRepBodies.itemByName('Body2')) or \
+           (n == 'Flywheel' and o.component.bRepBodies.itemByName('Body1')):
+            o.isGrounded = False
+            o.component.name = 'REF original ' + n.lower()
+            o.isLightBulbOn = False
+    for n in ('Hood Squeeze Liner', 'Flywheel Sprocket', 'Flywheel Drive (5203 + chain)', 'Motor 5203 (placeholder)', 'Hood Gear'):
+        remove_comp(n)
+    print('archived:', [o.component.name for o in root.occurrences if o.component.name.startswith('REF')])
+
+
+def _fan_outline():
+    a0, a1 = HOOD_TH[0] * D2R, HOOD_TH[1] * D2R
+    pts = arc_pts(0, 0, HUB_R, a1, a0 + 2 * math.pi, 36)          # boss round the shaft, outside the sector
+    pts += arc_pts(0, 0, HOOD_R_OUT, a0, a1, 48)
+    return pts
+
+
+def build_hood_v3():
+    comp = get_comp('Hood')
+    s = sketch_at(comp, FAN_MX[0]); s[0].name = 'Fan plate -x'
+    poly(s, _fan_outline()); circle(s, 0, 0, BRG_OD)
+    hood = ext_op(comp, s, FAN_T, NEW, name='Hood (printed)')
+    a0, a1 = HOOD_TH[0] * D2R, HOOD_TH[1] * D2R
+    inner = []
+    for i in range(61):
+        t = a0 + (a1 - a0) * i / 60
+        f = min(1.0, (t - a0) / (LEAD_DEG * D2R))
+        f = f * f * (3 - 2 * f)
+        r = (LINER_R_OUT - 0.6) + (LINER_R_IN - (LINER_R_OUT - 0.6)) * f
+        inner.append((r * math.cos(t), r * math.sin(t)))
+    s = sketch_at(comp, LANE[0]); s[0].name = 'Liner'
+    poly(s, inner + arc_pts(0, 0, LINER_R_OUT, a1, a0, 60))
+    ext_op(comp, s, LANE[1] - LANE[0], JOIN, target=hood)
+    # +x plate after the liner, so it touches the hood body and fuses to it
+    s = sketch_at(comp, FAN_PX[0]); s[0].name = 'Fan plate +x'
+    poly(s, _fan_outline()); circle(s, 0, 0, BRG_OD)
+    ext_op(comp, s, FAN_T, JOIN, target=hood)
+    for (x0, x1) in RIB_X:
+        s = sketch_at(comp, x0)
+        poly(s, arc_pts(0, 0, LINER_R_OUT - 0.5, a0, a1, 48) + arc_pts(0, 0, RIB_R, a1, a0, 48))
+        ext_op(comp, s, x1 - x0, JOIN, target=hood)
+    g0, g1 = (PIN_TH - HOOD_LIMITS[1]) * D2R, (PIN_TH - HOOD_LIMITS[0]) * D2R
+    gpts = arc_pts(0, 0, PIN_R - GROOVE_W / 2, g0, g1, 40)
+    gpts += arc_pts(PIN_R * math.cos(g1), PIN_R * math.sin(g1), GROOVE_W / 2, g1 + math.pi, g1, 8)[1:]
+    gpts += arc_pts(0, 0, PIN_R + GROOVE_W / 2, g1, g0, 40)[1:]
+    gpts += arc_pts(PIN_R * math.cos(g0), PIN_R * math.sin(g0), GROOVE_W / 2, g0, g0 - math.pi, 8)[1:-1]
+    s = sketch_at(comp, FAN_MX[0]); s[0].name = 'Guide groove'
+    poly(s, gpts)
+    ext_op(comp, s, GROOVE_D, CUT, target=hood, pick=lambda p: p.areaProperties().area * 100 < 1000)
+    bearing(comp, BRG_HOOD_M, 'Bearing 1611-0514-4008 hood -x')
+    bearing(comp, BRG_HOOD_P, 'Bearing 1611-0514-4008 hood +x')
+    x = hood.boundingBox
+    print('hood vol cm3', round(hood.volume, 1), 'x', round(x.minPoint.x * 10, 1), round(x.maxPoint.x * 10, 1),
+          'bodies', [b.name for b in comp.bRepBodies])
+
+
+def build_flywheel_v3():
+    comp = get_comp('Flywheel')
+    ring_body(comp, SHAFT_X[0], SHAFT_X[1], 8.0, None, f'Shaft 8mm REX {SHAFT_X[1] - SHAFT_X[0]:.0f} mm')
+    ring_body(comp, *WHEEL_A, 96.0, WHEEL_BORE, 'Rhino 3614-0014-0096 A')
+    ring_body(comp, *WHEEL_B, 96.0, WHEEL_BORE, 'Rhino 3614-0014-0096 B')
+    ring_body(comp, *HUB_X, HUB_D, 8.0, 'Sonic hub 1309-0016-4008')
+    for (x0, x1) in SPACERS:
+        ring_body(comp, x0, x1, SPACER_D, 8.0, f'Spacer {x1 - x0:g} mm')
+    (a0, a1), (b0, b1), dd = STEP_SPACER
+    sp = ring_body(comp, a0, a1, SPACER_D, 8.0, 'Stepped spacer (printed)')
+    add_ring(comp, sp, b0, b1, dd, 8.0)
+    for (x0, x1) in ECLIPS:
+        ring_body(comp, x0, x1, 11.8, 8.0, 'E-clip 2106 8mm REX')
+    sprocket(comp, 'Sprocket 3302-4008-0014 (flywheel)')
+    side = get_comp('Side Bearings')
+    bearing(side, BRG_SIDE_M, 'Bearing 1611-0514-4008 side -x')
+    bearing(side, BRG_SIDE_P, 'Bearing 1611-0514-4008 side +x')
+    print('flywheel bodies', comp.bRepBodies.count)
+
+
+def build_drive_v3():
+    my, mz = MOTOR_C
+    comp = get_comp('Motor 5203-2402-0001')
+    cyl(comp, my, mz, PLATE_MX[1], PLATE_MX[1] + MOTOR_LEN, MOTOR_D, '5203-2402-0001 (107.7 long)')
+    comp = get_comp('Motor Rotor')
+    cyl(comp, my, mz, PLATE_MX[1] - MOTOR_SHAFT, PLATE_MX[1], 8.0, '5203 output shaft (23.5)')
+    sprocket(comp, 'Sprocket 3302-4008-0014 (motor)', my, mz)
+    comp = get_comp('Chain')
+    ang = math.atan2(mz, my)
+    r = SPROCKET_PD / 2
+
+    def track(rr):
+        pts = arc_pts(my, mz, rr, ang - math.pi / 2, ang + math.pi / 2, 24)
+        pts += arc_pts(0, 0, rr, ang + math.pi / 2, ang + 3 * math.pi / 2, 24)
+        return pts
+
+    s = sketch_at(comp, CHAIN_ENV[0])
+    poly(s, track(r + 4.0)); poly(s, track(r - 4.0))
+    ext_op(comp, s, CHAIN_ENV[1] - CHAIN_ENV[0], NEW, pick=lambda p: p.profileLoops.count == 2,
+           name=f'Chain {LINKS} links 8 mm pitch')
+    print('motor', [round(v, 2) for v in MOTOR_C], 'x', PLATE_MX[1], '..', round(PLATE_MX[1] + MOTOR_LEN, 1), 'C', CHAIN_C)
+
+
+def build_hardware_v3():
+    comp = get_comp('Standoffs + Guide Pins')
+    for i, (y, z) in enumerate(STANDOFFS):
+        hex_post(comp, y, z, PLATE_MX[1], PLATE_PX[0], f'Standoff {i + 1} (12 hex M5, {PLATE_PX[0] - PLATE_MX[1]:.0f} mm)')
+    py, pz = PIN_R * math.cos(PIN_TH * D2R), PIN_R * math.sin(PIN_TH * D2R)
+    cyl(comp, py, pz, PLATE_MX[0], FAN_MX[0] + GROOVE_D - 1.0, PIN_D, 'Guide pin -x (dowel 3 mm)')
+    print('hardware ok')
+
+
+GROUNDED = ['Side Plates', 'Side Bearings', 'Standoffs + Guide Pins', 'Servo Cartridge Bracket',
+            'Hood Servo 2000-0025-0003 (placeholder)', 'Motor 5203-2402-0001', 'Chain']
+
+
+def build_motion_v3():
+    _cleanup_motion()
+    plates = occ_by_name('Side Plates')
+    for n in GROUNDED:
+        o = occ_by_name(n)
+        if o:
+            o.isGrounded = True
+    fly, hood = occ_by_name('Flywheel'), occ_by_name('Hood')
+    _rigid('SV2 hood group', [hood, occ_by_name('Hood Ring Gear')])
+    _revolute(J_FLY, fly, plates, _circ_edge(fly, 4.0, SHAFT_X[1]))
+    _revolute(J_HOOD, hood, plates, _circ_edge(hood, BRG_OD / 2, FAN_PX[0]))
+    pin = occ_by_name('Servo Pinion')
+    _revolute(J_PIN, pin, plates, _circ_edge(pin, 3.0, PINION_X[0]))
+    mot = occ_by_name('Motor Rotor')
+    _revolute(J_MOT, mot, plates, _circ_edge(mot, 4.0, PLATE_MX[1] - MOTOR_SHAFT))
+    build_links()
+    print('motion ok')
+
+
+COLORS = {
+    'Side Plates': (70, 72, 82), 'Side Bearings': (190, 190, 196), 'Flywheel': (40, 175, 85),
+    'Hood': (245, 130, 30), 'Hood Ring Gear': (40, 110, 230), 'Servo Pinion': (230, 45, 45),
+    'Hood Servo 2000-0025-0003 (placeholder)': (28, 28, 32), 'Servo Cartridge Bracket': (150, 80, 215),
+    'Motor 5203-2402-0001': (30, 175, 175), 'Motor Rotor': (190, 190, 196), 'Chain': (45, 45, 50),
+    'Standoffs + Guide Pins': (205, 165, 70),
+}
+BODY_COLORS = {}
+
+
+def apply_colors_v3():
+    apply_colors()
+    steel = _appearance('SV2 steel', (190, 190, 196))
+    for o in root.occurrences:
+        if o.component.name in ('Flywheel', 'Hood'):
+            for b in o.component.bRepBodies:
+                if not b.name.startswith(('Rhino', 'Hood (printed)', 'Stepped')):
+                    b.appearance = steel
+
+
+def _bodies():
+    out = []
+    for o in root.occurrences:
+        if o.component.name.startswith('REF') or not o.isLightBulbOn:
+            continue
+        out += [(o.component.name, b) for b in o.bRepBodies]
+    return out
+
+
+def check_v3(alphas=(-45, -30, -15, 0, 5)):
+    tbm = adsk.fusion.TemporaryBRepManager.get()
+    allb = _bodies()
+    hood = [b for c, b in allb if c in ('Hood', 'Hood Ring Gear')]
+    other = [(c, b) for c, b in allb if c not in ('Hood', 'Hood Ring Gear')]
+    out = []
+    for i in range(len(allb)):
+        for j in range(i + 1, len(allb)):
+            a, b = allb[i][1], allb[j][1]
+            if not a.boundingBox.intersects(b.boundingBox):
+                continue
+            ta, tb = tbm.copy(a), tbm.copy(b)
+            tbm.booleanOperation(ta, tb, adsk.fusion.BooleanTypes.IntersectionBooleanType)
+            v = ta.volume * 1000 if ta else 0.0
+            if v > 0.01:
+                out.append(f'STATIC {a.name} x {b.name}: {v:.2f}')
+    for al in alphas:
+        if al == 0:
+            continue
+        m = adsk.core.Matrix3D.create()
+        m.setToRotation(al * D2R, adsk.core.Vector3D.create(1, 0, 0), P3.create(0, 0, 0))
+        for hb in hood:
+            t = tbm.copy(hb); tbm.transform(t, m)
+            for c, f in other:
+                if c == 'Servo Pinion':
+                    continue
+                tt, tf = tbm.copy(t), tbm.copy(f)
+                tbm.booleanOperation(tt, tf, adsk.fusion.BooleanTypes.IntersectionBooleanType)
+                if tt and tt.volume * 1000 > 0.01:
+                    out.append(f'alpha {al}: {hb.name} x {f.name}: {tt.volume * 1000:.2f}')
+    print('\n'.join(out) if out else 'no clashes')
+
+
+def contacts_v3():
+    mm = app.measureManager
+    allb = _bodies()
+    lonely = []
+    for i, (c, b) in enumerate(allb):
+        bb = b.boundingBox.copy()
+        bb.expand(P3.create(bb.minPoint.x - 0.01, bb.minPoint.y - 0.01, bb.minPoint.z - 0.01))
+        bb.expand(P3.create(bb.maxPoint.x + 0.01, bb.maxPoint.y + 0.01, bb.maxPoint.z + 0.01))
+        near = [b2 for j, (c2, b2) in enumerate(allb) if j != i and bb.intersects(b2.boundingBox)]
+        if not any(mm.measureMinimumDistance(b, b2).value * 10 < 0.02 for b2 in near):
+            lonely.append(f'{c} / {b.name}')
+    print('not touching anything:', lonely if lonely else 'none')
+
+
+def ball_v3():
+    tbm = adsk.fusion.TemporaryBRepManager.get()
+    fixed = [b for c, b in _bodies() if c not in ('Hood', 'Hood Ring Gear', 'Flywheel')]
+    R, rc = BALL_D / 20, (WHEEL_R + LINER_R_IN) / 20
+    hits = {}
+    for al in (-45, -30, -15, 0, 5):
+        ti, to = math.radians(HOOD_TH[0] + al), math.radians(HOOD_TH[1] + al)
+        pts = [(rc * math.cos(ti + (to - ti) * i / 12), rc * math.sin(ti + (to - ti) * i / 12)) for i in range(13)]
+        ey, ez = pts[-1]; dy, dz = -math.sin(to), math.cos(to)
+        pts += [(ey + dy * 2.5 * s, ez + dz * 2.5 * s) for s in range(1, 11)]
+        iy, iz = pts[0]
+        pts += [(iy, iz - 2.5 * s) for s in range(1, 6)]
+        for (y, z) in pts:
+            sph = tbm.createSphere(P3.create(LANE_C / 10, y, z), R)
+            for b in fixed:
+                ts = tbm.copy(sph)
+                tbm.booleanOperation(ts, tbm.copy(b), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+                if ts and ts.volume > 1e-5:
+                    hits[(al, b.name)] = hits.get((al, b.name), 0) + 1
+    print('ball vs fixed parts:', hits if hits else 'clear')
+
+
+def build_v3():
+    _cleanup_motion()
+    archive_originals()
+    build_params()
+    build_plates()
+    build_hood_v3()
+    build_flywheel_v3()
+    build_gears()
+    build_servo()
+    build_bracket()
+    build_drive_v3()
+    build_hardware_v3()

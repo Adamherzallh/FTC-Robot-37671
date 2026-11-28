@@ -1,98 +1,79 @@
-# shooter v2 add-ons
+# shooter v2 (V3 layout)
 
-Fusion design `shooter v2` (hand-modelled wheel, hood and shaft). [build_addons.py](build_addons.py) adds the side plates, squeeze liner, hood ring gear, servo cartridge, chain drive and hardware, each as its own component. To re-run a part, open the design, exec the file and call one of the `build_*()` functions or `check()`. Each call replaces its own component.
+Fusion design `shooter v2`. [build_v3.py](build_v3.py) builds everything. It loads [build_addons.py](build_addons.py) for the helpers, ring gear, servo, cartridge and plates, then overrides the layout with real goBILDA sizes. To use it, exec `build_v3.py` in Fusion, then run `build_v3()`, `build_motion_v3()` and `apply_colors_v3()`. The checks are `check_v3()`, `contacts_v3()` and `ball_v3()`.
+
+The original hand-modelled wheel and shaft are kept, hidden, as `REF original flywheel`. The original hood was deleted by mistake during the rebuild. It's still in the document's version history, in the saves from before the V3 layout.
 
 CAD only. Not built or tested.
 
-Frame: x is the shaft, +z is up. The ball enters at the bottom of the hood and fires toward −y. Hood angle α = 0 is where the hood sits now: exit end at polar 72°, about 18° launch.
+Frame: x is the shaft, +z is up. The ball enters at the bottom of the hood and fires toward −y. Hood angle α = 0 is the modelled position; travel is α −45..+5, about 63° to 13° launch.
 
-| Item | Value |
+## Real sizes used
+These are goBILDA drawings and spec sheets, each checked by a second source. The motor and bearing were also measured from goBILDA's STEP in Strafer V4.1.
+
+| Part | Size |
 |---|---|
-| Squeeze liner | **4.5 mm squeeze** (`hood_squeeze`, about 6% of the Pollen). Printed shim inside the hood liner: surface r 114.6, so the gap is 66.6 mm. It runs over the full liner span (−2..71.6°) with a 12° smooth lead-in at the entry. 57 mm wide (x −64.5..−7.5), slotting between the hood's 7 mm liner ribs. Print 3 / 4.5 / 6 mm versions and tune on the bench. |
-| Side plates | 2x 6 mm (`side_plate_t`), printed. −x plate at x −85..−79, +x plate at 13..19, 92 mm apart. 310 x 200 mm. |
-| Mounting | 13x M4 along the bottom edge, 8 mm up, at 24 mm pitch (goBILDA 8 mm grid), y −120..168. |
-| Tie-rods | 3x **12 mm hex M5 standoffs, 92 mm long**, at (−40, −80), (−120, 40) and (160, −55). Ø5.3 holes in the plates. |
-| Hood drive | Ring sector at the hood rim: part of a 124T m2 gear (R 124), 25 teeth over about 72°, r 98..126, 6 mm thick at x 5..11. Bolted to the +x fan plate's outer face with 4x M4 countersunk screws into heat-set inserts in the fan plate, at (r, θ) (105, 3°), (115, 3°), (105, 61°) and (115, 61°). |
-| Pinion | 26T m2, 4 mm face, x 7..11. Centre (145.5, 36.3): 150 mm from the shaft at 14°. Held on the spline by one M3 screw, reached through a Ø14 hole in the +x plate. |
-| Ratio / travel | 4.77:1. α −45..+5 (50° of hood, launch about 63° to 13°) needs 238.5° of servo, leaving 11.5° spare out of 250°. Limit α to −45..+5 in code. 3 spare teeth at each end. |
-| Servo | 2000-0025-0003, **inside the plates**, behind the hood (+y). Spline points +x. Body x −32.5..6, long axis along z. At least 9 mm from the hood and ring at every angle, and at least 15 mm from the ball. |
-| Servo cartridge | One printed bracket (PETG or nylon, 100% walls). A 6 mm wall (x −4..2) holds the servo by its tabs: 4x M4 heat-set inserts, screws from −x. 4 legs (Ø10, x 2..13), each screwed through the +x plate from outside into an insert. The leg holes are slotted along the line of centres (−0.2 to +0.5 mm) to set backlash. To service, take out the 4 screws and the servo, bracket and pinion slide out as one unit. |
-| Guide pin | −x only: Ø3 dowel pressed into the −x plate at r 122.3, 10°, riding in the hood groove. The +x pin is gone because the ring covers that groove. |
-| Flywheel drive | 5203-2402-0001 (6000 RPM), 1:1 chain, 16T/16T, 54 links, centres 120.65 mm. Motor at (−85.3, −85.3) between the plates, face on the −x plate, with 6 mm tension slots. Chain outboard of the −x plate. |
-| Shaft | Body7 extended 18 mm, now to x +23, to reach the +x plate bearing. |
+| 5203-2402-0001 (6000 RPM) | 107.5 face to encoder back (107.7 used, for rounding). Ø36. Shaft 23.5 past the face. M4 holes on a 16 mm square. |
+| 1611-0514-4008 flanged bearing | 8 mm REX bore. Ø14 body, 5 overall, flange Ø15 × 1. |
+| 1309-0016-4008 sonic hub | Ø32 × 8, REX bore |
+| 3614-0014-0096 Rhino | Ø96 × 32, Ø14 round bore |
+| 3302-4008-0014 sprocket | 14T, 8 mm pitch. PD 36, OD 39.9. 2.8 plate, 10.8 long with hub. |
+| goBILDA chain | 8 mm pitch (05B). **Not #25.** |
+
+## Shaft stack (x, mm)
+Every part touches its neighbour: `contacts_v3()` reports none floating.
+
+| x | Part |
+|---|---|
+| −104.5..−103.8 | E-clip |
+| −103.8..−93 | 14T sprocket (hub outboard) |
+| −93..−89 | Spacer Ø10 |
+| −89..−84 | Bearing, flange on the outside of the −x plate (plate −88..−82) |
+| −84..−80 | Spacer |
+| −80..−75 | Bearing in the −x hood plate (plate −79..−73) |
+| −75..−68 | Stepped spacer (printed), Ø10 through the plate and a Ø20 face on the wheel |
+| −68..−4 | 2× Rhino, bolted together |
+| −4..4 | 1309 sonic hub (drives both wheels, through-bolted) |
+| 4..7 | Spacer |
+| 7..12 | Bearing in the +x hood plate (plate 5..11) |
+| 12..31 | Spacer, 19 mm |
+| 31..36 | Bearing, flange on the outside of the +x plate (plate 29..35) |
+| 36..37 | Spacer, then E-clip 37..37.7 |
+
+- **Shaft:** 8 mm REX, 148 long (x −107..41). Cut it from a longer goBILDA REX shaft.
+- **Spacers:** Ø10 steel (goBILDA 1522-style), clear of the bearing outer races.
+
+## Hood (new, printed)
+- **Body:** one solid part. Two 6 mm sector plates, each with a boss round its bearing. A curved liner joins them across the full lane.
+- **Squeeze:** the liner surface is at r 114.6, which gives **4.5 mm squeeze** (gap 66.6 to the Ø96 wheel), built in. There's a 10° lead-in at the entry.
+- **Stiffness:** two ribs on the back of the liner (r 120..124). The plates reach r 122, so the ring gear is backed right to its tooth root.
+- **Support:** 2× 1611-0514-4008 bearings on the flywheel shaft. Their flanges sit on the outer faces, so the hood is held axially.
+- **Lane:** 78 mm between the plates (x −73..5), so a Ø71.1 ball has 3.45 mm each side.
+- **Guide groove:** on the −x plate's outer face, r 110, 15..65°. The pin on the −x side plate is the hard stop at α +5 and −45.
+
+## Drive and frame
+- **Side plates:** 6 mm, printed, **111 mm apart** inside. That's set by the real motor length: 107.7 + 3.3 clearance.
+- **Motor:** 5203 1:1 between the plates, under the front at (−84.85, −84.85). Its face is on the −x plate, with 6 mm slots for tension.
+- **Chain:** 1:1, 14T/14T, **44 links at exactly 120 mm** centres. Cut it from 3308-0008-1000 chain (1 m). The chain runs 2.4 mm outside the −x plate.
+- **Tie-rods:** 3× 12 mm hex M5 standoffs, 111 mm long.
+- **Hood drive:** unchanged. 124T m2 ring gear (x 11..17) and 26T pinion (x 13..17), 4.77:1. The servo cartridge moved +6 mm, and its legs now run x 8..29 to the +x plate.
 
 ## Motion and colours
-`build_motion()` and `apply_colors()` set these up.
-- **Components:** your wheel and shaft are now the `Flywheel` component, and the hood is the `Hood` component. Joints need components, not loose bodies.
-- **Grounded:** the side plates, standoffs and pin, servo, cartridge, motor body and chain.
-- **Rigid groups:**
-  - Flywheel with its sprocket.
-  - Hood with its ring gear and squeeze liner.
-
-**As-built revolute joints** (all about the x direction):
-
-| Joint | Drives | Notes |
-|---|---|---|
-| `SV2 Flywheel` | Flywheel (on the shaft axis) | |
-| `SV2 Hood` | Hood (on the shaft axis) | Limits −5..45° joint, which is α +5..−45. Joint value = −α. |
-| `SV2 Pinion` | Servo pinion | |
-| `SV2 Motor` | 5203 rotor | |
-
-**Motion links:**
-
-| Link | Between | Ratio | Direction |
-|---|---|---|---|
-| `SV2 chain 1:1` | Flywheel ↔ motor | 1:1 | Same |
-| `SV2 hood gear` | Hood ↔ pinion | 26:124 | Opposite |
-
-Checked: with the hood driven to −45, −20, −10, 0 and +5, the ring and pinion never interfere, so the gears stay in mesh.
-
-**Colours:**
-
-| Part | Colour |
-|---|---|
-| Plates | Charcoal |
-| Flywheel | Green |
-| Shaft and sprockets | Steel |
-| Hood | Orange |
-| Squeeze liner | Yellow |
-| Ring gear | Blue |
-| Pinion | Red |
-| Servo | Black |
-| Cartridge | Purple |
-| Motor | Teal |
-| Chain | Dark grey |
-| Standoffs | Brass |
-
-**Loop:**
-- Run **Utilities > Add-Ins > Scripts > ShooterLoop**. The flywheel spins and the hood sweeps 0 → +5 → −45 → 0 every 6 s; the pinion and motor follow through the links.
-- It runs at about 20 fps. Press **Stop** in the progress box to end it, and everything returns to 0.
-- The source is in [ShooterLoop/](ShooterLoop/), and a copy is installed in Fusion's Scripts folder.
-
-**Re-running:** if you re-run a `build_*()` that replaces a moving or grounded component, run `build_all_motion()` afterwards. It redoes the joints, limits, links and colours.
+- **Joints:** `SV2 Flywheel`, `SV2 Hood` (limits −5..45 joint, which is α +5..−45), `SV2 Pinion` and `SV2 Motor`.
+- **Links:** chain 1:1, and hood gear 26:124 with the pinion turning the opposite way.
+- **Loop:** [ShooterLoop](ShooterLoop/), installed in Fusion's Scripts folder. It still works with this layout.
 
 ## Checks (all passed in Fusion)
-- **Hood swing:** the hood, ring gear and squeeze liner were rotated through α −45, −40, −30, −20, −10, 0 and +5 against every fixed part (plates, pin, standoffs, motor, servo, cartridge, chain, wheel, shaft). No clashes. At α 0 the meshed ring and pinion don't touch.
-- **Ball path:** a Ø71.1 ball, on the squeezed path at r 81.3, was swept up the feed, round the hood and 250 mm out, at 5 hood angles. It never touches an add-on part.
+- **Static:** no clashes. The only overlaps are the chain envelope on its sprockets and the servo body/tabs, which are one part.
+- **Hood swing:** the hood and ring gear were rotated through α −45, −30, −15 and +5 against every part. No clashes. The ring and pinion stay in mesh through the travel (no interference at +5, 0, −20 and −45).
+- **Contact:** every body touches at least one other body.
+- **Ball:** a Ø71.1 ball along the squeezed path at 5 hood angles is clear of all fixed parts.
 - **Timeline:** healthy.
 
-## How the servo spot was chosen
-Three layouts were designed, and each was checked independently:
-- **Below the wheel:** failed. Only 2 mm margins, and the screws were unreachable.
-- **Behind the hood with a 120T sector:** feasible, but only 2-3.7 mm to the hood, and the plates had to grow.
-- **Ring gear at the hood rim with the servo outside the hood sweep:** won. Best margins, no idler, and the cartridge slides out for service.
-
-## Open before cutting or printing
-- **Chain pitch:** modelled as #25 (6.35 mm). If goBILDA's chain is 8 mm pitch, use 16T with 46 links (centres 120.0). Change `CHAIN_P`/`LINKS` and re-run.
-- **Placeholders. Take these from goBILDA STEP files:**
-  - 5203 1:1 body length (90 mm assumed; if it's over 92, it hits the +x plate).
-  - Motor face pattern (16 mm square M4) and boss (Ø18).
-  - Servo body, spline length and height, tab position and holes. The pinion is only 1 mm from the servo top face and 2 mm from the plate and fan plate.
-  - Ø22 shaft bearing bore and the pinion's Ø6 hub bore.
-- **Pinion strength:** a 4 mm m2 face takes about 33 MPa at full servo stall. Print it in nylon or PETG, or use a metal gear.
-- **Ring support:** the ring is only backed by the fan plate at its rim and spokes. Over the fan-plate window (θ 7.5..52.5) it's unsupported.
-- **Chain at 3000+ RPM** is loud and wears sprockets. Add a guard.
-- **Hood bearing:** the hood hubs have a Ø25 bore on the Ø8 shaft, and no bearing is modelled. The hood needs one, since the shaft spins.
-- **Liner fixing:** the squeeze liner needs fixing to the hood, for example M3 heat-set inserts in the liner with screws through the hood liner from behind.
-- **Feed:** the entry end of the hood moves with α, from polar −2° to −47°, so the feed has to meet it across that range.
-- **Plate weight:** each solid 6 mm plate is about 325 cm³. Lighten them before printing.
+## Still open
+- **Servo:** goBILDA's drawing says 39.7–40.3 × 20, 39.9 tall including the spline. The model uses a slightly bigger 40 × 20 × 42.5 envelope, which is conservative. Tab hole pitch and thickness are still from the STEP (https://www.gobilda.com/content/step_files/2000-0025-0003.zip).
+- **Wheels:** check the Rhino web bolt pattern against the 1309 hub's 16 mm pattern for through-bolting both wheels.
+- **Sprocket hub:** the clamping-hub OD (20 used) is a placeholder.
+- **Chain:** at 3000+ RPM it's loud, so add a guard.
+- **Weight:** the hood is about 184 cm³ solid. Print it at about 30% infill with 4 walls, or add lightening holes.
+- **Pinion:** a 4 mm m2 face. Print it in nylon or use metal.
