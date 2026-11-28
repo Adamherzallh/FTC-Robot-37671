@@ -52,7 +52,7 @@ Every part touches its neighbour: `contacts_v3()` reports none floating.
 - **Guide groove:** on the −x plate's outer face, r 110, 15..65°. The pin on the −x side plate is the hard stop at α +5 and −45.
 
 ## Drive and frame
-- **Side plates:** 6 mm, printed, **111 mm apart** inside. That's set by the real motor length: 107.7 + 3.3 clearance.
+- **Side plates:** 6 mm, printed, **111 mm apart** inside. Each is split at y 100 into a 235 and a 75 mm half, joined by a 6 mm splice plate on the outside with 6× M4 (heads flush in Ø8 counterbores on the inside). That's set by the real motor length: 107.7 + 3.3 clearance.
 - **Motor:** 5203 1:1 between the plates, under the front at (−84.85, −84.85). Its face is on the −x plate, with 6 mm slots for tension.
 - **Chain:** 1:1, 14T/14T, **44 links at exactly 120 mm** centres. Cut it from 3308-0008-1000 chain (1 m). The chain runs 2.4 mm outside the −x plate.
 - **Tie-rods:** 3× 12 mm hex M5 standoffs, 111 mm long.
@@ -76,4 +76,4 @@ Every part touches its neighbour: `contacts_v3()` reports none floating.
 - **Sprocket hub:** the clamping-hub OD (20 used) is a placeholder.
 - **Chain:** at 3000+ RPM it's loud, so add a guard.
 - **Weight:** the hood is about 184 cm³ solid. Print it at about 30% infill with 4 walls, or add lightening holes.
-- **Pinion:** a 4 mm m2 face. Print it in nylon or use metal.
+- **Pinion:** a 4 mm m2 face. Print it in nylon or use metal. The 25T spline bore (tip Ø6.0, root Ø5.4) is a best guess: test-fit and tune.

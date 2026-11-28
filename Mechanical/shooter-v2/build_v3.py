@@ -231,7 +231,7 @@ def build_hardware_v3():
 
 
 GROUNDED = ['Side Plates', 'Side Bearings', 'Standoffs + Guide Pins', 'Servo Cartridge Bracket',
-            'Hood Servo 2000-0025-0003 (placeholder)', 'Motor 5203-2402-0001', 'Chain']
+            'Hood Servo 2000-0025-0003 (placeholder)', 'Motor 5203-2402-0001', 'Chain', 'Splice Plates']
 
 
 def build_motion_v3():
@@ -246,7 +246,7 @@ def build_motion_v3():
     _revolute(J_FLY, fly, plates, _circ_edge(fly, 4.0, SHAFT_X[1]))
     _revolute(J_HOOD, hood, plates, _circ_edge(hood, BRG_OD / 2, FAN_PX[0]))
     pin = occ_by_name('Servo Pinion')
-    _revolute(J_PIN, pin, plates, _circ_edge(pin, 3.0, PINION_X[0]))
+    _revolute(J_PIN, pin, plates, _circ_edge(pin, 1.7, PINION_X[1]))
     mot = occ_by_name('Motor Rotor')
     _revolute(J_MOT, mot, plates, _circ_edge(mot, 4.0, PLATE_MX[1] - MOTOR_SHAFT))
     build_links()
@@ -254,7 +254,7 @@ def build_motion_v3():
 
 
 COLORS = {
-    'Side Plates': (70, 72, 82), 'Side Bearings': (190, 190, 196), 'Flywheel': (40, 175, 85),
+    'Side Plates': (70, 72, 82), 'Splice Plates': (110, 112, 122), 'Side Bearings': (190, 190, 196), 'Flywheel': (40, 175, 85),
     'Hood': (245, 130, 30), 'Hood Ring Gear': (40, 110, 230), 'Servo Pinion': (230, 45, 45),
     'Hood Servo 2000-0025-0003 (placeholder)': (28, 28, 32), 'Servo Cartridge Bracket': (150, 80, 215),
     'Motor 5203-2402-0001': (30, 175, 175), 'Motor Rotor': (190, 190, 196), 'Chain': (45, 45, 50),
@@ -421,3 +421,89 @@ def build_bracket():
     ci.operation = JOIN
     comp.features.combineFeatures.add(ci)
     print('bracket: through-holes for M4 bolts + nuts')
+
+
+# ---------------- pinion: 25T spline bore ----------------
+_build_gears_base = build_gears
+_build_servo_base = build_servo
+PLATE_T = 6.0
+SPLINE_N, SPLINE_TIP_D, SPLINE_ROOT_D = 25, 6.0, 5.4   # goBILDA 25T servo spline (~5.9 major); print, then tune
+SPLINE_DEPTH = 3.0                                      # spline reaches x 16; last 1 mm is a cap for the M3 screw
+
+
+def build_gears():
+    _build_gears_base()
+    comp = occ_by_name('Servo Pinion').component
+    pin = comp.bRepBodies.item(0)
+    cy, cz = PIN_C
+    # fill the old Ø6 placeholder bore, then cut the star from the servo side and an M3 hole through the cap
+    s = sketch_at(comp, PINION_X[0]); circle(s, cy, cz, 6.0)
+    ext_op(comp, s, PINION_X[1] - PINION_X[0], JOIN, target=pin, pick=lambda p: p.profileLoops.count == 1 and p.areaProperties().area * 100 < 30)
+    pts = []
+    for k in range(SPLINE_N * 2):
+        r = (SPLINE_TIP_D if k % 2 == 0 else SPLINE_ROOT_D) / 2
+        a = k * math.pi / SPLINE_N
+        pts.append((cy + r * math.cos(a), cz + r * math.sin(a)))
+    s = sketch_at(comp, PINION_X[0]); poly(s, pts)
+    ext_op(comp, s, SPLINE_DEPTH, CUT, target=pin, pick=lambda p: True)
+    s = sketch_at(comp, PINION_X[0]); circle(s, cy, cz, 3.4)
+    ext_op(comp, s, PINION_X[1] - PINION_X[0], CUT, target=pin, pick=lambda p: True)
+    print('pinion: 25T spline bore + M3 cap')
+
+
+def build_servo():
+    _build_servo_base()
+    comp = occ_by_name('Hood Servo 2000-0025-0003 (placeholder)').component
+    sp = comp.bRepBodies.itemByName('Servo spline (hub fit)')
+    if sp:
+        sp.deleteMe()
+    cyl(comp, PIN_C[0], PIN_C[1], SERVO_TOP_X, PINION_X[0] + SPLINE_DEPTH, SPLINE_ROOT_D, 'Servo spline 25T (root dia)')
+
+
+# ---------------- side plates split at y=100 with splice plates ----------------
+SPLIT_Y = 100.0
+SPLICE = (75.0, 125.0, -120.0, 55.0)           # y0, y1, z0, z1
+SPLICE_HOLES = [(y, z) for y in (87.5, 112.5) for z in (-105.0, -30.0, 45.0)]
+CBORE_D, CBORE_DEPTH = 8.0, 2.5                # M4 button head sits flush on the plate's inner face
+
+
+def split_plates():
+    comp = occ_by_name('Side Plates').component
+    pm = comp.bRepBodies.itemByName('Side plate -x (chain)')
+    pp = comp.bRepBodies.itemByName('Side plate +x (servo)')
+    for body, x0, x1 in ((pm, PLATE_MX[0], PLATE_MX[1]), (pp, PLATE_PX[0], PLATE_PX[1])):
+        s = sketch_at(comp, x0)
+        for h in SPLICE_HOLES:
+            circle(s, h[0], h[1], M4)
+        ext_op(comp, s, x1 - x0, CUT, target=body, pick=lambda p: True)
+    # counterbores on the inner faces (-x plate inner = -82, +x plate inner = 29)
+    s = sketch_at(comp, PLATE_MX[1] - CBORE_DEPTH)
+    for h in SPLICE_HOLES:
+        circle(s, h[0], h[1], CBORE_D)
+    ext_op(comp, s, CBORE_DEPTH, CUT, target=pm, pick=lambda p: True)
+    s = sketch_at(comp, PLATE_PX[0])
+    for h in SPLICE_HOLES:
+        circle(s, h[0], h[1], CBORE_D)
+    ext_op(comp, s, CBORE_DEPTH, CUT, target=pp, pick=lambda p: True)
+    # split each plate on the plane y = SPLIT_Y
+    pi = comp.constructionPlanes.createInput()
+    pi.setByOffset(comp.xZConstructionPlane, V.createByReal(SPLIT_Y * CM))
+    pl = comp.constructionPlanes.add(pi); pl.isLightBulbOn = False
+    for body in (pm, pp):
+        si = comp.features.splitBodyFeatures.createInput(body, pl, True)
+        comp.features.splitBodyFeatures.add(si)
+    for b in comp.bRepBodies:
+        x = b.boundingBox
+        side = '-x' if x.minPoint.x < 0 else '+x'
+        part = 'front' if x.minPoint.y * 10 < SPLIT_Y - 1 else 'rear'
+        b.name = f'Side plate {side} {part}'
+    # splice plates on the outer faces
+    sc = get_comp('Splice Plates')
+    for name, x0 in (('Splice plate -x', PLATE_MX[0] - PLATE_T), ('Splice plate +x', PLATE_PX[1])):
+        s = sketch_at(sc, x0)
+        y0, y1, z0, z1 = SPLICE
+        poly(s, [(y0, z0), (y1, z0), (y1, z1), (y0, z1)])
+        for h in SPLICE_HOLES:
+            circle(s, h[0], h[1], M4)
+        ext_op(sc, s, PLATE_T, NEW, name=name)
+    print('plates split:', [(b.name, [round(v, 0) for v in (b.boundingBox.minPoint.y * 10, b.boundingBox.maxPoint.y * 10)]) for b in comp.bRepBodies])

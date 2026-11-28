@@ -10,9 +10,14 @@ STLs are in [print/](print/), already laid flat (export from Fusion `shooter v2`
 | 2 | Hood ring gear 124T m2 | `hood-ring-gear-124T-m2.stl` | 1 | 94 × 122 × 6 | PETG or nylon | 6 walls, 100% infill, 0.16 mm layers for the teeth | **Ready** |
 | 3 | Servo cartridge bracket | `servo-cartridge-bracket.stl` | 1 | 41 × 87 × 27 | PETG | 100% infill. Wall on the bed, legs up | **Ready** |
 | 4 | Stepped spacer | `stepped-spacer.stl` | 1 | Ø20 × 7 | PETG | 100% infill | **Ready** |
-| 5 | Servo pinion 26T m2 | `servo-pinion-26T-m2.stl` | 1 | Ø56 × 4 | Nylon (or PETG) | 100% infill, 0.12 mm layers | **Hold**: the Ø6 bore is a placeholder. It needs the 25T servo spline or a goBILDA servo hub pattern. |
-| 6 | Side plate −x (chain side) | `side-plate-minus-x.stl` | 1 | **310 × 200** × 6 | PETG | 5 walls, 40% infill | **Too big for a 256 mm bed**: H2D only, or split it |
-| 7 | Side plate +x (servo side) | `side-plate-plus-x.stl` | 1 | **310 × 200** × 6 | PETG | 5 walls, 40% infill | **Too big for a 256 mm bed**: H2D only, or split it |
+| 5 | Servo pinion 26T m2 | `servo-pinion-26T-m2.stl` | 1 | Ø56 × 4 | Nylon (or PETG) | 100% infill, 0.12 mm layers. Servo side down. 25T spline bore 3 deep, then a 1 mm cap with an M3 hole. Test-fit on the servo; scale the bore if tight | **Ready** |
+| 6 | Side plate −x front | `side-plate-minus-x-front.stl` | 1 | 235 × 195 × 6 | PETG | 5 walls, 40% infill | **Ready** |
+| 7 | Side plate −x rear | `side-plate-minus-x-rear.stl` | 1 | 75 × 200 × 6 | PETG | 5 walls, 40% infill | **Ready** |
+| 8 | Side plate +x front | `side-plate-plus-x-front.stl` | 1 | 235 × 195 × 6 | PETG | 5 walls, 40% infill | **Ready** |
+| 9 | Side plate +x rear | `side-plate-plus-x-rear.stl` | 1 | 75 × 200 × 6 | PETG | 5 walls, 40% infill | **Ready** |
+| 10 | Splice plate | `splice-plate-minus-x.stl`, `splice-plate-plus-x.stl` | 2 | 50 × 175 × 6 | PETG | 5 walls, 60% infill | **Ready** |
+
+Every part now fits a 256 mm bed.
 
 ## Screws and nuts
 
@@ -24,6 +29,8 @@ STLs are in [print/](print/), already laid flat (export from Fusion `shooter v2`
 | Motor face → −x plate | M4 × 12 (into the motor's tapped holes) | none | 4 |
 | Standoffs → plates | M5 × 12 | none (12 mm hex M5 standoffs are tapped) | 6 |
 | Wheels + hub | M4 × 75 through both Rhinos into the 1309 hub (**check the Rhino hole pattern first**) | M4 nyloc | 4 |
+| Splice plates → side plates (split at y 100) | M4 × 16 button head, from inside, head in the Ø8 counterbore | M4 nyloc on the splice plate | 12 |
+| Pinion → servo | M3 × 6 through the pinion cap into the servo spline | none | 1 |
 | Mounting row | M4, length to suit your channel | M4 nyloc | as needed |
 
 ## Buy (goBILDA unless noted)
