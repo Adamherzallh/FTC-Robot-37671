@@ -210,7 +210,7 @@ def build_params():
 
 
 def build_shaft_ext():
-    body7 = root.bRepBodies.itemByName('Body7')
+    body7 = body_anywhere('Body7')
     # skip if already extended
     if body7.boundingBox.maxPoint.x * 10 > 6:
         print('shaft already extended to x', round(body7.boundingBox.maxPoint.x * 10, 1))
@@ -268,8 +268,15 @@ def build_plates():
         print(bd.name, 'x', round(bb.minPoint.x * 10, 1), round(bb.maxPoint.x * 10, 1), 'vol cm3', round(bd.volume, 1))
 
 
+def remove_comp(name):
+    for occ in list(root.occurrences):
+        if occ.component.name == name:
+            occ.deleteMe()
+
+
 def build_gears():
-    comp = get_comp('Hood Gear')
+    remove_comp('Hood Gear')                     # old single component
+    comp = get_comp('Hood Ring Gear')
     # sector, in the alpha = 0 hood frame
     centres = [(PINION_TH + 360.0 / SECTOR_N * k) * D2R for k in SECTOR_K]
     pts, rf, prf = gear_pts(0, 0, SECTOR_R, SECTOR_N, centres)
@@ -288,6 +295,7 @@ def build_gears():
     sec = extrude(comp, s, 'hood_gear_t', name=SECTOR_NAME)
     # pinion: gap faces the shaft (PINION_TH + 180), teeth offset by half a pitch
     cy, cz = PIN_C
+    comp = get_comp('Servo Pinion')
     pc = [(PINION_TH + 180 + 180.0 / PINION_N + 360.0 / PINION_N * k) * D2R for k in range(PINION_N)]
     ppts, _, _ = gear_pts(cy, cz, PINION_R, PINION_N, pc)
     s2 = sketch_at(comp, PINION_X[0])
@@ -300,12 +308,23 @@ def build_gears():
 
 
 def build_drive():
-    comp = get_comp('Flywheel Drive (5203 + chain)')
+    remove_comp('Flywheel Drive (5203 + chain)')   # old single component
     my, mz = MOTOR_C
+    comp = get_comp('Motor 5203 (placeholder)')
     cyl(comp, my, mz, PLATE_MX[1], PLATE_MX[1] + MOTOR_LEN, MOTOR_D, '5203 1:1 body (placeholder)')
+    comp = get_comp('Motor Rotor')
     cyl(comp, my, mz, -103.0, PLATE_MX[1], 8.0, '5203 shaft')
-    cyl(comp, 0, 0, CHAIN_X[0], CHAIN_X[1], SPROCKET_OD, f'Sprocket {SPROCKET_N}T flywheel')
-    cyl(comp, my, mz, CHAIN_X[0], CHAIN_X[1], SPROCKET_OD, f'Sprocket {SPROCKET_N}T motor')
+    # sprocket bores are cut so the rotor and flywheel joints can find a circular edge on the axis
+    sp = sketch_at(comp, CHAIN_X[0])
+    circle(sp, my, mz, SPROCKET_OD)
+    circle(sp, my, mz, 8.0)
+    extrude(comp, sp, CHAIN_X[1] - CHAIN_X[0], name=f'Sprocket {SPROCKET_N}T motor')
+    comp = get_comp('Flywheel Sprocket')
+    sp = sketch_at(comp, CHAIN_X[0])
+    circle(sp, 0, 0, SPROCKET_OD)
+    circle(sp, 0, 0, 8.0)
+    extrude(comp, sp, CHAIN_X[1] - CHAIN_X[0], name=f'Sprocket {SPROCKET_N}T flywheel')
+    comp = get_comp('Chain')
     # chain envelope: racetrack band on the pitch line, 7 mm deep, 5 mm wide
     ang = math.atan2(mz, my)       # shaft -> motor
     r = SPROCKET_PD / 2
@@ -473,3 +492,200 @@ def check(alphas=(-45, -40, -30, -20, -10, 0, 5)):
                 if v > 0.01:
                     out.append(f'alpha {al}: {mv.name} x {f.name}: {v:.2f} mm3')
     print('\n'.join(out) if out else 'no clashes')
+
+
+# ---------------- motion: components, joints, links ----------------
+GROUNDED = ['Side Plates', 'Standoffs + Guide Pins', 'Servo Cartridge Bracket',
+            'Hood Servo 2000-0025-0003 (placeholder)', 'Motor 5203 (placeholder)', 'Chain']
+J_FLY, J_HOOD, J_PIN, J_MOT = 'SV2 Flywheel', 'SV2 Hood', 'SV2 Pinion', 'SV2 Motor'
+HOOD_LIMITS = (-45.0, 5.0)              # alpha, deg
+
+
+def occ_by_name(name):
+    for o in root.occurrences:
+        if o.component.name == name:
+            return o
+    return None
+
+
+def body_anywhere(name):
+    b = root.bRepBodies.itemByName(name)
+    if b:
+        return b
+    for o in root.occurrences:
+        for bb in o.bRepBodies:
+            if bb.name == name:
+                return bb
+    return None
+
+
+def _to_comp(body_names, comp_name):
+    occ = occ_by_name(comp_name)
+    if occ:
+        return occ
+    nb = root.bRepBodies.itemByName(body_names[0]).createComponent()
+    nb.parentComponent.name = comp_name
+    occ = occ_by_name(comp_name)
+    for n in body_names[1:]:
+        b = root.bRepBodies.itemByName(n)
+        if b:
+            b.moveToComponent(occ)
+    return occ
+
+
+def _circ_edge(occ, r, x):
+    for b in occ.bRepBodies:                     # proxies, assembly context
+        for e in b.edges:
+            g = e.geometry
+            if isinstance(g, adsk.core.Circle3D) and abs(g.radius * 10 - r) < 0.05 and abs(g.normal.x) > 0.99 \
+                    and abs(g.center.x * 10 - x) < 0.05:
+                return e
+    raise RuntimeError(f'no circular edge r{r} at x{x} in {occ.component.name}')
+
+
+def _cleanup_motion():
+    for coll in (root.motionLinks, root.asBuiltJoints, root.rigidGroups):
+        for i in range(coll.count - 1, -1, -1):
+            it = coll.item(i)
+            if it.name.startswith('SV2'):
+                it.deleteMe()
+
+
+def _revolute(name, occ, ground, edge):
+    geo = adsk.fusion.JointGeometry.createByCurve(edge, adsk.fusion.JointKeyPointTypes.CenterKeyPoint)
+    ji = root.asBuiltJoints.createInput(occ, ground, geo)
+    ji.setAsRevoluteJointMotion(adsk.fusion.JointDirections.ZAxisJointDirection)
+    j = root.asBuiltJoints.add(ji)
+    j.name = name
+    return j
+
+
+def _rigid(name, occs):
+    c = adsk.core.ObjectCollection.create()
+    for o in occs:
+        c.add(o)
+    g = root.rigidGroups.add(c, True)
+    g.name = name
+    return g
+
+
+def rot_about_x(occ):
+    """Signed rotation (deg) of an occurrence about +x, from its transform."""
+    m = occ.transform2
+    return math.degrees(math.atan2(m.getCell(2, 1), m.getCell(1, 1)))
+
+
+def build_motion():
+    _cleanup_motion()
+    fly = _to_comp(['Body1', 'Body7'], 'Flywheel')
+    hood = _to_comp(['Body2'], 'Hood')
+    plates = occ_by_name('Side Plates')
+    for n in GROUNDED:
+        o = occ_by_name(n)
+        if o:
+            o.isGrounded = True
+    _rigid('SV2 flywheel group', [fly, occ_by_name('Flywheel Sprocket')])
+    _rigid('SV2 hood group', [hood, occ_by_name('Hood Ring Gear'), occ_by_name('Hood Squeeze Liner')])
+    jf = _revolute(J_FLY, fly, plates, _circ_edge(fly, 4.0, 23.0))
+    jh = _revolute(J_HOOD, hood, plates, _circ_edge(hood, 12.5, 5.0))
+    jp = _revolute(J_PIN, occ_by_name('Servo Pinion'), plates, _circ_edge(occ_by_name('Servo Pinion'), 3.0, PINION_X[0]))
+    jm = _revolute(J_MOT, occ_by_name('Motor Rotor'), plates, _circ_edge(occ_by_name('Motor Rotor'), 4.0, -103.0))
+    for j in (jf, jh, jp, jm):
+        print(j.name, 'ok')
+
+
+def joint(name):
+    return root.asBuiltJoints.itemByName(name)
+
+
+def set_angle(name, deg):
+    joint(name).jointMotion.rotationValue = deg * D2R
+
+
+def link(name, j1, v1, j2, v2, reversed_):
+    for i in range(root.motionLinks.count - 1, -1, -1):
+        if root.motionLinks.item(i).name == name:
+            root.motionLinks.item(i).deleteMe()
+    R = adsk.fusion.JointMotionTypes.RevoluteJointRotateMotionType
+    li = root.motionLinks.createInput(joint(j1), joint(j2))
+    li.motionOne, li.motionTwo = R, R
+    li.valueOne, li.valueTwo = V.createByString(v1), V.createByString(v2)
+    li.isReversed = reversed_
+    ml = root.motionLinks.add(li)
+    ml.name = name
+    return ml
+
+
+# ---------------- colours ----------------
+COLORS = {
+    'Side Plates': (70, 72, 82),
+    'Flywheel': (40, 175, 85),
+    'Flywheel Sprocket': (190, 190, 196),
+    'Hood': (245, 130, 30),
+    'Hood Squeeze Liner': (250, 215, 40),
+    'Hood Ring Gear': (40, 110, 230),
+    'Servo Pinion': (230, 45, 45),
+    'Hood Servo 2000-0025-0003 (placeholder)': (28, 28, 32),
+    'Servo Cartridge Bracket': (150, 80, 215),
+    'Motor 5203 (placeholder)': (30, 175, 175),
+    'Motor Rotor': (190, 190, 196),
+    'Chain': (45, 45, 50),
+    'Standoffs + Guide Pins': (205, 165, 70),
+}
+BODY_COLORS = {'Body7': (190, 190, 196)}   # flywheel shaft: steel
+
+
+def _base_appearance():
+    for lib in app.materialLibraries:
+        if 'Appearance' not in lib.name:
+            continue
+        for want in ('Plastic - Matte (Black)', 'Plastic - Glossy (Black)'):
+            a = lib.appearances.itemByName(want)
+            if a:
+                return a
+        for i in range(lib.appearances.count):
+            a = lib.appearances.item(i)
+            if a.name.startswith('Plastic'):
+                return a
+    raise RuntimeError('no plastic appearance found')
+
+
+def _appearance(name, rgb):
+    a = design.appearances.itemByName(name)
+    if not a:
+        a = design.appearances.addByCopy(_base_appearance(), name)
+    for p in a.appearanceProperties:
+        if isinstance(p, adsk.core.ColorProperty) and p.id in ('opaque_albedo', 'generic_diffuse', 'surface_albedo'):
+            p.value = adsk.core.Color.create(rgb[0], rgb[1], rgb[2], 255)
+    return a
+
+
+def apply_colors():
+    for comp_name, rgb in COLORS.items():
+        o = occ_by_name(comp_name)
+        if not o:
+            print('missing', comp_name)
+            continue
+        a = _appearance('SV2 ' + comp_name, rgb)
+        o.appearance = a
+        for b in o.bRepBodies:                    # clear body overrides so the occurrence colour shows
+            nb = b.nativeObject or b
+            if nb.name in BODY_COLORS:
+                nb.appearance = _appearance('SV2 ' + nb.name, BODY_COLORS[nb.name])
+    print('colours applied')
+
+
+def build_links():
+    # hood joint value = -alpha, so alpha -45..+5 is joint -5..45
+    lim = joint(J_HOOD).jointMotion.rotationLimits
+    lim.isMinimumValueEnabled, lim.minimumValue = True, -HOOD_LIMITS[1] * D2R
+    lim.isMaximumValueEnabled, lim.maximumValue = True, -HOOD_LIMITS[0] * D2R
+    link('SV2 chain 1:1', J_FLY, '360 deg', J_MOT, '360 deg', False)
+    link('SV2 hood gear', J_HOOD, f'{PINION_N} deg', J_PIN, f'{SECTOR_N} deg', True)
+    print('limits and links ok')
+
+
+def build_all_motion():
+    build_motion()
+    build_links()
+    apply_colors()

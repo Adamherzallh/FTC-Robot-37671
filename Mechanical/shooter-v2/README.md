@@ -21,6 +21,56 @@ Frame: x is the shaft, +z is up. The ball enters at the bottom of the hood and f
 | Flywheel drive | 5203-2402-0001 (6000 RPM), 1:1 chain, 16T/16T, 54 links, centres 120.65 mm. Motor at (−85.3, −85.3) between the plates, face on the −x plate, with 6 mm tension slots. Chain outboard of the −x plate. |
 | Shaft | Body7 extended 18 mm, now to x +23, to reach the +x plate bearing. |
 
+## Motion and colours
+`build_motion()` and `apply_colors()` set these up.
+- **Components:** your wheel and shaft are now the `Flywheel` component, and the hood is the `Hood` component. Joints need components, not loose bodies.
+- **Grounded:** the side plates, standoffs and pin, servo, cartridge, motor body and chain.
+- **Rigid groups:**
+  - Flywheel with its sprocket.
+  - Hood with its ring gear and squeeze liner.
+
+**As-built revolute joints** (all about the x direction):
+
+| Joint | Drives | Notes |
+|---|---|---|
+| `SV2 Flywheel` | Flywheel (on the shaft axis) | |
+| `SV2 Hood` | Hood (on the shaft axis) | Limits −5..45° joint, which is α +5..−45. Joint value = −α. |
+| `SV2 Pinion` | Servo pinion | |
+| `SV2 Motor` | 5203 rotor | |
+
+**Motion links:**
+
+| Link | Between | Ratio | Direction |
+|---|---|---|---|
+| `SV2 chain 1:1` | Flywheel ↔ motor | 1:1 | Same |
+| `SV2 hood gear` | Hood ↔ pinion | 26:124 | Opposite |
+
+Checked: with the hood driven to −45, −20, −10, 0 and +5, the ring and pinion never interfere, so the gears stay in mesh.
+
+**Colours:**
+
+| Part | Colour |
+|---|---|
+| Plates | Charcoal |
+| Flywheel | Green |
+| Shaft and sprockets | Steel |
+| Hood | Orange |
+| Squeeze liner | Yellow |
+| Ring gear | Blue |
+| Pinion | Red |
+| Servo | Black |
+| Cartridge | Purple |
+| Motor | Teal |
+| Chain | Dark grey |
+| Standoffs | Brass |
+
+**Loop:**
+- Run **Utilities > Add-Ins > Scripts > ShooterLoop**. The flywheel spins and the hood sweeps 0 → +5 → −45 → 0 every 6 s; the pinion and motor follow through the links.
+- It runs at about 20 fps. Press **Stop** in the progress box to end it, and everything returns to 0.
+- The source is in [ShooterLoop/](ShooterLoop/), and a copy is installed in Fusion's Scripts folder.
+
+**Re-running:** if you re-run a `build_*()` that replaces a moving or grounded component, run `build_all_motion()` afterwards. It redoes the joints, limits, links and colours.
+
 ## Checks (all passed in Fusion)
 - **Hood swing:** the hood, ring gear and squeeze liner were rotated through α −45, −40, −30, −20, −10, 0 and +5 against every fixed part (plates, pin, standoffs, motor, servo, cartridge, chain, wheel, shaft). No clashes. At α 0 the meshed ring and pinion don't touch.
 - **Ball path:** a Ø71.1 ball, on the squeezed path at r 81.3, was swept up the feed, round the hood and 250 mm out, at 5 hood angles. It never touches an add-on part.

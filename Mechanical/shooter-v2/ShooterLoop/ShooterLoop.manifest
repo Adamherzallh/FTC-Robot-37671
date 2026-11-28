@@ -1,0 +1,10 @@
+{
+	"autodeskProduct": "Fusion360",
+	"type": "script",
+	"author": "Claude",
+	"description": {
+		"": "shooter v2: loops the flywheel spin and hood sweep (servo pinion and chain follow via motion links). Press Stop to end."
+	},
+	"supportedOS": "windows|mac",
+	"editEnabled": true
+}
