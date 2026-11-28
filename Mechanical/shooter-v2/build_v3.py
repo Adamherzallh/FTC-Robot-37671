@@ -363,3 +363,61 @@ def build_v3():
     build_bracket()
     build_drive_v3()
     build_hardware_v3()
+
+
+# ---------------- nuts instead of heat-set inserts ----------------
+M4_NUT_AF, M4_NUT_T = 7.3, 3.2          # M4 hex nut 7 mm A/F, pocket +0.3
+NUT_POCKET_D = 3.4
+SECTOR_BOLTS = [(105, 3), (105, 32), (105, 61)]   # ring -> hood, below the liner (r 114.6) so the nut pocket is on the open plate face
+
+
+def hex_pts(y, z, af, rot=0.0):
+    rc = af / math.sqrt(3)
+    return [(y + rc * math.cos(rot + k * math.pi / 3), z + rc * math.sin(rot + k * math.pi / 3)) for k in range(6)]
+
+
+def _ring_bolt_holes(comp, hood):
+    # Ø4.3 through the +x fan plate, hex nut pocket 3.4 deep from its inner (lane) face
+    s = sketch_at(comp, FAN_PX[0]); s[0].name = 'Ring bolt holes'
+    for r, th in SECTOR_BOLTS:
+        circle(s, r * math.cos(th * D2R), r * math.sin(th * D2R), M4)
+    ext_op(comp, s, FAN_T, CUT, target=hood, pick=lambda p: True)
+    s = sketch_at(comp, FAN_PX[0]); s[0].name = 'Ring nut pockets'
+    for r, th in SECTOR_BOLTS:
+        poly(s, hex_pts(r * math.cos(th * D2R), r * math.sin(th * D2R), M4_NUT_AF, th * D2R))
+    ext_op(comp, s, NUT_POCKET_D, CUT, target=hood, pick=lambda p: True)
+
+
+_build_hood_v3_base = build_hood_v3
+
+
+def build_hood_v3():
+    _build_hood_v3_base()
+    occ = occ_by_name('Hood')
+    comp = occ.component
+    _ring_bolt_holes(comp, comp.bRepBodies.itemByName('Hood (printed)'))
+    print('ring bolt holes + nut pockets cut')
+
+
+def build_bracket():
+    # same shape as before; plain Ø4.3 holes for through-bolts and nuts (no heat-set inserts)
+    comp = get_comp('Servo Cartridge Bracket')
+    ring = []
+    for ly, lz in BRACKET_LEGS:
+        ring += [(round(ly + 5.5 * math.cos(k * math.pi / 18), 4), round(lz + 5.5 * math.sin(k * math.pi / 18), 4)) for k in range(36)]
+    s = sketch_at(comp, BRACKET_WALL_X[0]); s[0].name = 'Bracket wall'
+    poly(s, _hull(ring))
+    y0, y1, z0, z1 = SERVO_BODY
+    poly(s, [(y0 - 0.3, z0 - 0.3), (y1 + 0.3, z0 - 0.3), (y1 + 0.3, z1 + 0.3), (y0 - 0.3, z1 + 0.3)])
+    for h in SERVO_HOLES:
+        circle(s, h[0], h[1], M4)                  # tab bolts: head on the +x face, nut under the servo tab
+    for ly, lz in BRACKET_LEGS:
+        circle(s, ly, lz, M4)                      # leg bolts pass through the wall, nut on its -x face
+    wall = ext_op(comp, s, BRACKET_WALL_X[1] - BRACKET_WALL_X[0], NEW, name='Servo cartridge bracket')
+    legs = adsk.core.ObjectCollection.create()
+    for i, (ly, lz) in enumerate(BRACKET_LEGS):
+        legs.add(ring_body(comp, BRACKET_WALL_X[1], PLATE_PX[0], 10.0, M4, f'leg {i + 1}', ly, lz))
+    ci = comp.features.combineFeatures.createInput(wall, legs)
+    ci.operation = JOIN
+    comp.features.combineFeatures.add(ci)
+    print('bracket: through-holes for M4 bolts + nuts')
