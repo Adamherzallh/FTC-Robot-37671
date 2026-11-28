@@ -1,0 +1,371 @@
+# shooter v2 add-ons: side plates, hood sector gear + servo pinion, 5203 chain drive, guide pins.
+# Run inside Fusion (via MCP or Scripts and Add-Ins) with the `shooter v2` design active.
+# Each build_* call deletes and rebuilds its own components, so it's safe to re-run.
+# It never edits Body1 (wheel), Body2 (hood) or Body7 (shaft), except build_shaft_ext, which joins
+# an 18 mm extension onto the +x end of Body7.
+#
+# Frame (matches the model): x = shaft axis, y/z = side view, +z up. Ball enters at the bottom of
+# the hood and leaves at the top, heading -y. Hood angle alpha = 0 is where Body2 sits now
+# (exit end at polar 72 deg, about 18 deg launch). alpha -45 gives about 63 deg launch.
+import adsk.core, adsk.fusion, math
+
+app = adsk.core.Application.get()
+design = adsk.fusion.Design.cast(app.activeProduct)
+root = design.rootComponent
+V = adsk.core.ValueInput
+P3 = adsk.core.Point3D
+CM = 0.1
+D2R = math.pi / 180
+
+# ---------------- key numbers (mm) ----------------
+PLATE_T = 6.0
+PLATE_MX = (-85.0, -79.0)       # -x plate: 2 mm off the hood's -x fan plate (x -77)
+PLATE_PX = (13.0, 19.0)         # +x plate: 2 mm past the sector gear (x 5..11)
+BRG_D = 22.0                    # PLACEHOLDER flywheel-shaft bearing bore
+M4 = 4.3
+PIN_D = 3.0                     # guide pin, press fit in plate, rides in the 3 mm groove
+PIN_R, PIN_TH = 122.3, 10.0     # groove centre radius; pin angle (hood-frame 5..55 over travel)
+
+MOD = 1.5                       # gear module
+SECTOR_N, PINION_N = 100, 20    # sector is part of a 100T gear: ratio 5:1
+SECTOR_R = MOD * SECTOR_N / 2   # 75
+PINION_R = MOD * PINION_N / 2   # 15
+PINION_TH = 14.0                # pinion direction from the shaft, deg
+CD = SECTOR_R + PINION_R        # 90
+PIN_C = (CD * math.cos(PINION_TH * D2R), CD * math.sin(PINION_TH * D2R))  # (87.33, 21.77)
+SECTOR_X = (5.0, 11.0)          # bolted to the +x fan plate's outer face
+PINION_X = (6.0, 11.0)
+SECTOR_K = range(-4, 16)        # tooth centres at 14 + 3.6k deg: -0.4 .. 68 deg
+
+CHAIN_P, SPROCKET_N, LINKS = 6.35, 16, 54          # #25 placeholder: confirm goBILDA's pitch
+CHAIN_C = (LINKS - SPROCKET_N) * CHAIN_P / 2        # 120.65
+SPROCKET_PD = CHAIN_P / math.sin(math.pi / SPROCKET_N)
+SPROCKET_OD = CHAIN_P * (0.6 + 1 / math.tan(math.pi / SPROCKET_N))
+MOTOR_TH = 225.0
+MOTOR_C = (CHAIN_C * math.cos(MOTOR_TH * D2R), CHAIN_C * math.sin(MOTOR_TH * D2R))
+MOTOR_D, MOTOR_LEN = 36.0, 90.0                     # PLACEHOLDER 5203 1:1 body
+CHAIN_X = (-92.0, -89.0)                            # sprocket plane, outboard of the -x plate
+
+STANDOFFS = [(-40.0, -80.0), (-120.0, 40.0), (155.0, 60.0)]
+OUTLINE = [(-135, -125), (175, -125), (175, 75), (110, 75), (60, 50), (15, 30), (-110, 58), (-135, 58)]
+MOUNT_Z = -117.0
+MOUNT_Y = [-120 + 24 * i for i in range(13)]        # 24 mm = 3 x goBILDA 8 mm grid
+
+# servo 2000-0025-0003, PLACEHOLDER sizes: body 40 x 20, spline 10 mm from the +z end
+SERVO_TOP_X = 12.0              # body top face (spline side); spline Ø5.9 x 4 reaches x 8
+SERVO_TAB_X = 22.0              # tabs sit on 3 mm spacers on the +x plate (outer face x 19)
+SERVO_BODY = (PIN_C[0] - 10, PIN_C[0] + 10, PIN_C[1] - 30, PIN_C[1] + 10)
+SERVO_HOLES = [(PIN_C[0] + dy, PIN_C[1] - 10 + dz) for dy in (-5, 5) for dz in (-24.75, 24.75)]
+
+
+# ---------------- helpers ----------------
+def get_comp(name):
+    for occ in list(root.occurrences):
+        if occ.component.name == name:
+            occ.deleteMe()
+    occ = root.occurrences.addNewComponent(adsk.core.Matrix3D.create())
+    occ.component.name = name
+    return occ.component
+
+
+def sketch_at(comp, x):
+    pi = comp.constructionPlanes.createInput()
+    pi.setByOffset(comp.yZConstructionPlane, V.createByReal(x * CM))
+    pl = comp.constructionPlanes.add(pi)
+    pl.isLightBulbOn = False
+    sk = comp.sketches.add(pl)
+    sk.isComputeDeferred = True
+    return sk, x
+
+
+def spt(s, y, z):
+    sk, x = s
+    return sk.modelToSketchSpace(P3.create(x * CM, y * CM, z * CM))
+
+
+def poly(s, pts):
+    lines = s[0].sketchCurves.sketchLines
+    q = [spt(s, *p) for p in pts]
+    first = lines.addByTwoPoints(q[0], q[1])
+    prev = first.endSketchPoint
+    for p in q[2:]:
+        prev = lines.addByTwoPoints(prev, p).endSketchPoint
+    lines.addByTwoPoints(prev, first.startSketchPoint)
+
+
+def circle(s, y, z, d):
+    s[0].sketchCurves.sketchCircles.addByCenterRadius(spt(s, y, z), d / 2 * CM)
+
+
+def arc_pts(cy, cz, r, a0, a1, n):
+    return [(cy + r * math.cos(a0 + (a1 - a0) * i / n), cz + r * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+
+
+def slot(s, c, u, half, d, n=10):
+    # obround of width d, centre c, running +-half along unit vector u
+    ang = math.atan2(u[1], u[0])
+    a = (c[0] + u[0] * half, c[1] + u[1] * half)
+    b = (c[0] - u[0] * half, c[1] - u[1] * half)
+    pts = arc_pts(a[0], a[1], d / 2, ang - math.pi / 2, ang + math.pi / 2, n)
+    pts += arc_pts(b[0], b[1], d / 2, ang + math.pi / 2, ang + 3 * math.pi / 2, n)
+    poly(s, pts)
+
+
+def extrude(comp, s, dist, pick='max', name=None):
+    sk, x = s
+    sk.isComputeDeferred = False
+    profs = [sk.profiles.item(i) for i in range(sk.profiles.count)]
+    if pick == 'max':
+        sel = [max(profs, key=lambda p: p.areaProperties().area)]
+    elif pick == 'all':
+        sel = profs
+    else:
+        sel = [p for p in profs if pick(p)]
+    n = sk.xDirection.crossProduct(sk.yDirection)
+    sign = 1 if n.x > 0 else -1
+    coll = adsk.core.ObjectCollection.create()
+    for p in sel:
+        coll.add(p)
+    if isinstance(dist, str):
+        val = V.createByString(dist if sign > 0 else '-(' + dist + ')')
+    else:
+        val = V.createByReal(sign * dist * CM)
+    ext = comp.features.extrudeFeatures.addSimple(coll, val, adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
+    b = ext.bodies.item(0)
+    if name:
+        b.name = name
+    return b
+
+
+def cyl(comp, y, z, x0, x1, d, name):
+    s = sketch_at(comp, x0)
+    circle(s, y, z, d)
+    return extrude(comp, s, x1 - x0, name=name)
+
+
+def set_param(name, mm, comment):
+    p = design.userParameters.itemByName(name)
+    if p:
+        p.expression = f'{mm} mm'
+    else:
+        design.userParameters.add(name, V.createByString(f'{mm} mm'), 'mm', comment)
+
+
+# ---------------- involute gears ----------------
+def inv(a):
+    return math.tan(a) - a
+
+
+def gear_pts(cy, cz, R, N, centres, rf_extra=None, back=0.15, nfl=8):
+    """Outline points (CCW) for teeth centred at angles `centres` (rad) on a gear of pitch radius R."""
+    a0 = 20 * D2R
+    rb = R * math.cos(a0)
+    ra, rf = R + MOD, R - 1.25 * MOD
+
+    def psi(r):
+        ar = math.acos(rb / max(r, rb))
+        return math.pi / (2 * N) + inv(a0) - inv(ar) - back / (2 * r)
+
+    r0 = max(rf, rb)
+    up = ([rf] if rf < rb else []) + [r0 + (ra - r0) * i / nfl for i in range(nfl + 1)]
+    P = lambda r, t: (cy + r * math.cos(t), cz + r * math.sin(t))
+    pts = []
+    for k, tc in enumerate(centres):
+        pts += [P(r, tc - psi(r)) for r in up]
+        pts += [P(ra, tc - psi(ra) + 2 * psi(ra) * i / 3) for i in range(1, 3)]
+        pts += [P(r, tc + psi(r)) for r in reversed(up)]
+        if k + 1 < len(centres):
+            a, b = tc + psi(rf), centres[k + 1] - psi(rf)
+            pts += [P(rf, a + (b - a) * i / 3) for i in range(1, 3)]
+    return pts, rf, psi(rf)
+
+
+# ---------------- builders ----------------
+def build_params():
+    set_param('side_plate_t', PLATE_T, 'Shooter side plate thickness')
+    set_param('hood_gear_t', SECTOR_X[1] - SECTOR_X[0], 'Hood sector gear thickness')
+    print('params ok')
+
+
+def build_shaft_ext():
+    body7 = root.bRepBodies.itemByName('Body7')
+    # skip if already extended
+    if body7.boundingBox.maxPoint.x * 10 > 6:
+        print('shaft already extended to x', round(body7.boundingBox.maxPoint.x * 10, 1))
+        return
+    s = sketch_at(root, 5.0)
+    circle(s, 0, 0, 8.0)
+    sk = s[0]
+    sk.isComputeDeferred = False
+    sk.name = 'ShaftExt'
+    prof = sk.profiles.item(0)
+    n = sk.xDirection.crossProduct(sk.yDirection)
+    ei = root.features.extrudeFeatures.createInput(prof, adsk.fusion.FeatureOperations.JoinFeatureOperation)
+    ei.setDistanceExtent(False, V.createByReal((1 if n.x > 0 else -1) * 18 * CM))
+    ei.participantBodies = [body7]
+    root.features.extrudeFeatures.add(ei)
+    print('shaft now to x', round(body7.boundingBox.maxPoint.x * 10, 1))
+
+
+def _plate(comp, xs, name, extra):
+    s = sketch_at(comp, xs[0])
+    s[0].name = name
+    poly(s, OUTLINE)
+    circle(s, 0, 0, BRG_D)
+    circle(s, PIN_R * math.cos(PIN_TH * D2R), PIN_R * math.sin(PIN_TH * D2R), PIN_D)
+    for y, z in STANDOFFS:
+        circle(s, y, z, M4)
+    for y in MOUNT_Y:
+        circle(s, y, MOUNT_Z, M4)
+    extra(s)
+    return extrude(comp, s, 'side_plate_t', name=name)
+
+
+def build_plates():
+    comp = get_comp('Side Plates')
+    u = (-MOTOR_C[0] / CHAIN_C, -MOTOR_C[1] / CHAIN_C)   # motor -> shaft, tension direction
+
+    def motor_holes(s):
+        slot(s, MOTOR_C, u, 3.0, 18.0)                   # PLACEHOLDER face boss clearance
+        for dy in (-8, 8):
+            for dz in (-8, 8):                           # PLACEHOLDER 16 mm square M4 pattern
+                slot(s, (MOTOR_C[0] + dy, MOTOR_C[1] + dz), u, 3.0, M4)
+
+    def servo_holes(s):
+        y0, y1, z0, z1 = SERVO_BODY
+        poly(s, [(y0 - 1, z0 - 1), (y1 + 1, z0 - 1), (y1 + 1, z1 + 1), (y0 - 1, z1 + 1)])
+        for h in SERVO_HOLES:
+            circle(s, h[0], h[1], M4)
+
+    a = _plate(comp, PLATE_MX, 'Side plate -x (chain)', motor_holes)
+    b = _plate(comp, PLATE_PX, 'Side plate +x (servo)', servo_holes)
+    for bd in (a, b):
+        bb = bd.boundingBox
+        print(bd.name, 'x', round(bb.minPoint.x * 10, 1), round(bb.maxPoint.x * 10, 1), 'vol cm3', round(bd.volume, 1))
+
+
+def build_gears():
+    comp = get_comp('Hood Gear')
+    # sector, in the alpha = 0 hood frame
+    centres = [(PINION_TH + 360.0 / SECTOR_N * k) * D2R for k in SECTOR_K]
+    pts, rf, prf = gear_pts(0, 0, SECTOR_R, SECTOR_N, centres)
+    half = math.pi / SECTOR_N
+    t0, t1 = centres[0] - half, centres[-1] + half
+    r_in = 30.0
+    outline = [(r_in * math.cos(t0), r_in * math.sin(t0)), (rf * math.cos(t0), rf * math.sin(t0))]
+    outline += pts
+    outline += [(rf * math.cos(t1), rf * math.sin(t1))]
+    outline += arc_pts(0, 0, r_in, t1, t0, 24)[:-1]
+    s = sketch_at(comp, SECTOR_X[0])
+    s[0].name = 'Sector'
+    poly(s, outline)
+    for r, th in ((40, 15), (40, 50), (64, 3), (64, 61)):
+        circle(s, r * math.cos(th * D2R), r * math.sin(th * D2R), M4)
+    sec = extrude(comp, s, 'hood_gear_t', name='Hood sector 100T m1.5')
+    # pinion: gap faces the shaft (194 deg), so teeth sit at 203 + 18k
+    cy, cz = PIN_C
+    pc = [(PINION_TH + 180 + 180.0 / PINION_N + 360.0 / PINION_N * k) * D2R for k in range(PINION_N)]
+    ppts, _, _ = gear_pts(cy, cz, PINION_R, PINION_N, pc)
+    s2 = sketch_at(comp, PINION_X[0])
+    s2[0].name = 'Pinion'
+    poly(s2, ppts)
+    circle(s2, cy, cz, 6.0)                      # PLACEHOLDER: match the servo hub
+    pin = extrude(comp, s2, PINION_X[1] - PINION_X[0], name='Servo pinion 20T m1.5')
+    for bd in (sec, pin):
+        print(bd.name, 'vol cm3', round(bd.volume, 2), 'faces', bd.faces.count)
+
+
+def build_drive():
+    comp = get_comp('Flywheel Drive (5203 + chain)')
+    my, mz = MOTOR_C
+    cyl(comp, my, mz, PLATE_MX[1], PLATE_MX[1] + MOTOR_LEN, MOTOR_D, '5203 1:1 body (placeholder)')
+    cyl(comp, my, mz, -103.0, PLATE_MX[1], 8.0, '5203 shaft')
+    cyl(comp, 0, 0, CHAIN_X[0], CHAIN_X[1], SPROCKET_OD, f'Sprocket {SPROCKET_N}T flywheel')
+    cyl(comp, my, mz, CHAIN_X[0], CHAIN_X[1], SPROCKET_OD, f'Sprocket {SPROCKET_N}T motor')
+    # chain envelope: racetrack band on the pitch line, 7 mm deep, 5 mm wide
+    ang = math.atan2(mz, my)       # shaft -> motor
+    r = SPROCKET_PD / 2
+
+    def track(rr):
+        # far side of the motor sprocket, then far side of the flywheel sprocket
+        pts = arc_pts(my, mz, rr, ang - math.pi / 2, ang + math.pi / 2, 24)
+        pts += arc_pts(0, 0, rr, ang + math.pi / 2, ang + 3 * math.pi / 2, 24)
+        return pts
+
+    s = sketch_at(comp, -92.5)
+    s[0].name = 'Chain'
+    poly(s, track(r + 3.5))
+    poly(s, track(r - 3.5))
+    extrude(comp, s, 5.0, pick=lambda p: p.profileLoops.count == 2, name=f'Chain {LINKS} links (envelope)')
+    print('motor at', [round(v, 2) for v in MOTOR_C], 'C', round(CHAIN_C, 2), 'PD', round(SPROCKET_PD, 2))
+
+
+def build_servo():
+    comp = get_comp('Hood Servo 2000-0025-0003 (placeholder)')
+    y0, y1, z0, z1 = SERVO_BODY
+    s = sketch_at(comp, SERVO_TOP_X)
+    poly(s, [(y0, z0), (y1, z0), (y1, z1), (y0, z1)])
+    extrude(comp, s, 38.5, name='Servo body')
+    s = sketch_at(comp, SERVO_TAB_X)
+    poly(s, [(y0, z0 - 7.25), (y1, z0 - 7.25), (y1, z1 + 7.25), (y0, z1 + 7.25)])
+    for h in SERVO_HOLES:
+        circle(s, h[0], h[1], M4)
+    extrude(comp, s, 2.5, name='Servo tabs')
+    cyl(comp, PIN_C[0], PIN_C[1], 8.0, SERVO_TOP_X, 5.9, 'Servo spline')
+    print('servo ok')
+
+
+def build_hardware():
+    comp = get_comp('Standoffs + Guide Pins')
+    for i, (y, z) in enumerate(STANDOFFS):
+        cyl(comp, y, z, PLATE_MX[1], PLATE_PX[0], 8.0, f'Standoff {i + 1} (92 mm)')
+    py, pz = PIN_R * math.cos(PIN_TH * D2R), PIN_R * math.sin(PIN_TH * D2R)
+    cyl(comp, py, pz, PLATE_MX[0], -75.0, PIN_D, 'Guide pin -x (dowel 3x10)')
+    cyl(comp, py, pz, 3.0, PLATE_PX[1], PIN_D, 'Guide pin +x (dowel 3x16)')
+    print('hardware ok')
+
+
+# ---------------- check ----------------
+def check(alphas=(-45, -40, -30, -20, -10, 0, 5)):
+    tbm = adsk.fusion.TemporaryBRepManager.get()
+    allb = []
+    for b in root.bRepBodies:
+        allb.append(b)
+    for occ in root.occurrences:
+        for b in occ.bRepBodies:
+            allb.append(b)
+    by = {b.name: b for b in allb}
+    moving = [by['Body2'], by['Hood sector 100T m1.5']]
+    fixed = [b for b in allb if b not in moving and b.name not in ('Body1', 'Body7')]
+    spinning = [by['Body1'], by['Body7']]
+
+    def hit(a, b):
+        ta, tb = tbm.copy(a), tbm.copy(b)
+        tbm.booleanOperation(ta, tb, adsk.fusion.BooleanTypes.IntersectionBooleanType)
+        return ta.volume * 1000 if ta else 0  # mm3
+
+    out = []
+    # static vs static (incl. wheel and shaft)
+    stat = fixed + spinning
+    for i in range(len(stat)):
+        for j in range(i + 1, len(stat)):
+            a, b = stat[i], stat[j]
+            v = hit(a, b)
+            if v > 0.01:
+                out.append(f'STATIC {a.name} x {b.name}: {v:.2f} mm3')
+    for al in alphas:
+        m = adsk.core.Matrix3D.create()
+        m.setToRotation(al * D2R, adsk.core.Vector3D.create(1, 0, 0), P3.create(0, 0, 0))
+        for mv in moving:
+            t = tbm.copy(mv)
+            tbm.transform(t, m)
+            for f in fixed + spinning:
+                if mv.name.startswith('Hood sector') and f.name.startswith('Servo pinion') and al != 0:
+                    continue   # pinion turns with the sector; only check the meshed pose
+                tf = tbm.copy(f)
+                tt = tbm.copy(t)
+                tbm.booleanOperation(tt, tf, adsk.fusion.BooleanTypes.IntersectionBooleanType)
+                v = tt.volume * 1000 if tt else 0
+                if v > 0.01:
+                    out.append(f'alpha {al}: {mv.name} x {f.name}: {v:.2f} mm3')
+    print('\n'.join(out) if out else 'no clashes')
