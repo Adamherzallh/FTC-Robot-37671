@@ -70,6 +70,9 @@ Every part touches its neighbour: `contacts_v3()` reports none floating.
 - **Ball:** a Ø71.1 ball along the squeezed path at 5 hood angles is clear of all fixed parts.
 - **Timeline:** healthy.
 
+## Feed wheel
+A Gecko feed wheel sits under the flywheel. It's chain-driven 1:1 from the flywheel shaft and fitted by drilling the existing plates, which needs a longer flywheel shaft (158.8). See [FEED-WHEEL.md](FEED-WHEEL.md).
+
 ## Still open
 - **Servo:** goBILDA's drawing says 39.7–40.3 × 20, 39.9 tall including the spline. The model uses a slightly bigger 40 × 20 × 42.5 envelope, which is conservative. Tab hole pitch and thickness are still from the STEP (https://www.gobilda.com/content/step_files/2000-0025-0003.zip).
 - **Wheels:** check the Rhino web bolt pattern against the 1309 hub's 16 mm pattern for through-bolting both wheels.

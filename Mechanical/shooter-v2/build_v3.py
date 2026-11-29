@@ -611,3 +611,170 @@ def split_plates():
             circle(s, h[0], h[1], M4)
         ext_op(sc, s, PLATE_T, NEW, name=name)
     print('plates split:', [(b.name, [round(v, 0) for v in (b.boundingBox.minPoint.y * 10, b.boundingBox.maxPoint.y * 10)]) for b in comp.bRepBodies])
+
+
+# ---------------- feed wheel under the flywheel (holes drilled into the existing side plates) ----------------
+# The ball comes straight up at y 82.05 (the ball_v3 column at alpha 0) and rides a printed backstop on its +y side.
+# A goBILDA 3613-4008-0032 Gecko (Ø32, 8 mm REX bore, 30A) pinches it 3 mm against the backstop and lifts it into the flywheel.
+# Drive: 1:1 from the flywheel shaft by a second 14T 3302 sprocket outboard of the first; 32 links at exactly 72.0 mm centres.
+# Sizing, tolerance stack and DFM notes: FEED-WHEEL.md.
+COL_Y = (WHEEL_R + LINER_R_IN) / 2                      # 82.05 ball column
+FEED_BACKSTOP_Y = COL_Y + BALL_D / 2                    # 117.6 backstop face (ball touches it, no squeeze)
+GECKO_D, GECKO_W = 32.0, 15.0                           # GECKO_W PLACEHOLDER: not on goBILDA's page, measure the wheel
+FEED_SQUEEZE = 3.0
+FEED_Y = FEED_BACKSTOP_Y - BALL_D + FEED_SQUEEZE - GECKO_D / 2      # 33.5
+FEED_C = (32 - SPROCKET_N) * CHAIN_P / 2                            # 72.0 (32 links, 1:1)
+FEED_Z = -math.sqrt(FEED_C ** 2 - FEED_Y ** 2)                      # -63.73
+FEED_WHEELS = [(LANE_C - GECKO_W, LANE_C), (LANE_C, LANE_C + GECKO_W)]   # 2 wheels side by side on the lane centre
+FEED_SPR_PLATE, FEED_SPR_HUB = (-106.6, -103.8), (-114.6, -106.6)  # 2nd chain plane, hub outboard, on both shafts
+FEED_CHAIN_ENV = (-109.2, -101.2)                                   # 2.8 mm outside the flywheel chain (-98.4)
+FEED_BRG_M, FEED_BRG_P = (-89.0, -84.0, True), (31.0, 36.0, False)  # same seats as the flywheel's side bearings
+FEED_SPACERS = [(-103.8, -89.0), (-84.0, FEED_WHEELS[0][0]), (FEED_WHEELS[1][1], 31.0), (36.0, 37.0)]
+FEED_ECLIPS = [(-115.3, -114.6), (37.0, 37.7)]
+FEED_SHAFT_X = (-117.8, 40.2)                                       # 158, cut from REX stock
+SHAFT_X = (-117.8, 41.0)                                            # flywheel shaft +10.8 for the 2nd sprocket (158.8)
+ECLIPS = [(-115.3, -114.6), (37.0, 37.7)]                           # -x clip moves outboard of the 2nd sprocket hub
+BACKSTOP = (PLATE_MX[1], PLATE_PX[0], FEED_BACKSTOP_Y, 138.0, -90.0, -52.0)   # x0 x1 y0 y1 z0 z1; top stays r 128.7 (ring tips 126)
+BACKSTOP_HOLES = [(131.0, -82.0), (131.0, -60.0)]                   # y 131 so the M4 heads clear the splice plate edge (y 125)
+BACKSTOP_CHAMFER = 4.0                                              # lead-in on the ball face's bottom edge
+JIG_T = 5.0
+JIG_PILOT = 4.2                                                     # Ø4 pilot drill guide
+JIG_PTS = [(0.0, 0.0, 14.1), (STANDOFFS[0][0], STANDOFFS[0][1], M5), (FEED_Y, FEED_Z, JIG_PILOT)] + \
+          [(y, z, JIG_PILOT) for y, z in BACKSTOP_HOLES]
+J_FEED = 'SV2 Feed'
+
+
+def sprocket_at(comp, name, plate, hub, y=0.0, z=0.0):
+    b = ring_body(comp, plate[0], plate[1], SPROCKET_OD, 8.0, name, y, z)
+    add_ring(comp, b, hub[0], hub[1], SPR_HUB_D, 8.0, y, z)
+    return b
+
+
+def build_feed_v3():
+    fy, fz = FEED_Y, FEED_Z
+    # 2nd sprocket on the flywheel shaft (needs the longer SHAFT_X: rebuild the flywheel first)
+    sprocket_at(occ_by_name('Flywheel').component, 'Sprocket 3302-4008-0014 (feed drive)', FEED_SPR_PLATE, FEED_SPR_HUB)
+    comp = get_comp('Feed Wheel')
+    shaft = ring_body(comp, FEED_SHAFT_X[0], FEED_SHAFT_X[1], 8.0, None,
+                      f'Shaft 8mm REX feed {FEED_SHAFT_X[1] - FEED_SHAFT_X[0]:.0f} mm', fy, fz)
+    rex_flats(comp, shaft, FEED_SHAFT_X[0], FEED_SHAFT_X[1], fy, fz)
+    for i, (x0, x1) in enumerate(FEED_WHEELS):
+        ring_body(comp, x0, x1, GECKO_D, 8.0, f'Gecko 3613-4008-0032 {i + 1}', fy, fz)
+    for (x0, x1) in FEED_SPACERS:
+        ring_body(comp, x0, x1, SPACER_D, 8.2, f'Spacer {x1 - x0:.1f} mm feed (printed)', fy, fz)
+    for (x0, x1) in FEED_ECLIPS:
+        ring_body(comp, x0, x1, 11.8, 8.0, 'E-clip 2106 8mm REX feed', fy, fz)
+    sprocket_at(comp, 'Sprocket 3302-4008-0014 (feed)', FEED_SPR_PLATE, FEED_SPR_HUB, fy, fz)
+    bc = get_comp('Feed Bearings')
+    for spec, n in ((FEED_BRG_M, '-x'), (FEED_BRG_P, '+x')):
+        x0, x1, fl0 = spec
+        if fl0:
+            b = ring_body(bc, x0, x0 + BRG_FL_T, BRG_FL_D, 8.0, f'Bearing 1611-0514-4008 feed {n}', fy, fz)
+            add_ring(bc, b, x0 + BRG_FL_T, x1, BRG_OD, 8.0, fy, fz)
+        else:
+            b = ring_body(bc, x0, x1 - BRG_FL_T, BRG_OD, 8.0, f'Bearing 1611-0514-4008 feed {n}', fy, fz)
+            add_ring(bc, b, x1 - BRG_FL_T, x1, BRG_FL_D, 8.0, fy, fz)
+    # chain envelope (8 wide), flywheel -> feed shaft
+    cc = get_comp('Feed Chain')
+    ang, r = math.atan2(fz, fy), SPROCKET_PD / 2
+
+    def track(rr):
+        return arc_pts(fy, fz, rr, ang - math.pi / 2, ang + math.pi / 2, 24) + \
+            arc_pts(0, 0, rr, ang + math.pi / 2, ang + 3 * math.pi / 2, 24)
+
+    s = sketch_at(cc, FEED_CHAIN_ENV[0])
+    poly(s, track(r + 4.0)); poly(s, track(r - 4.0))
+    ext_op(cc, s, FEED_CHAIN_ENV[1] - FEED_CHAIN_ENV[0], NEW, pick=lambda p: p.profileLoops.count == 2,
+           name='Chain 32 links 8 mm pitch (feed)')
+    build_backstop()
+    drill_plates()
+    for n in ('Feed Bearings', 'Feed Chain', 'Feed Backstop'):
+        if n not in GROUNDED:
+            GROUNDED.append(n)
+        occ_by_name(n).isGrounded = True
+    print('feed wheel at', round(fy, 2), round(fz, 2), 'C', round(math.hypot(fy, fz), 3),
+          'flywheel gap', round(math.hypot(fy, fz) - WHEEL_R - GECKO_D / 2, 1))
+
+
+def build_backstop():
+    comp = get_comp('Feed Backstop')
+    x0, x1, y0, y1, z0, z1 = BACKSTOP
+    c = BACKSTOP_CHAMFER
+    s = sketch_at(comp, x0); s[0].name = 'Backstop profile'
+    poly(s, [(y0, z0 + c), (y0 + c, z0), (y1, z0), (y1, z1), (y0, z1)])   # chamfered bottom edge on the ball face
+    bar = ext_op(comp, s, x1 - x0, NEW, name='Feed backstop (printed)')
+    for xs in (x0, x1 - 10.0):                                             # M4 heat-set insert pockets, 10 deep, both ends
+        s = sketch_at(comp, xs)
+        for (y, z) in BACKSTOP_HOLES:
+            circle(s, y, z, INSERT_D)
+        ext_op(comp, s, 10.0, CUT, target=bar, pick=lambda p: True)
+    return bar
+
+
+def drill_plates():
+    comp = occ_by_name('Side Plates').component
+    for b in list(comp.bRepBodies):
+        x0, x1 = (PLATE_MX if b.boundingBox.minPoint.x < 0 else PLATE_PX)
+        s = sketch_at(comp, x0)
+        if 'front' in b.name:
+            circle(s, FEED_Y, FEED_Z, BRG_D)
+        else:
+            for (y, z) in BACKSTOP_HOLES:
+                circle(s, y, z, M4)
+        ext_op(comp, s, x1 - x0, CUT, target=b, pick=lambda p: True)
+    print('plates drilled')
+
+
+def build_feed_jig():
+    """Flat printed drill jig on a side plate's inner face; flip it over for the other plate.
+    Located by a Ø13.9 plug through the jig into the 2 mm bearing recess of the flywheel bore, and an M5 bolt in standoff hole 1."""
+    comp = get_comp('Feed Drill Jig')
+    ring = []
+    for (y, z, d) in JIG_PTS:
+        ring += [(y + 10.0 * math.cos(k * math.pi / 18), z + 10.0 * math.sin(k * math.pi / 18)) for k in range(36)]
+    s = sketch_at(comp, PLATE_MX[1]); s[0].name = 'Jig outline'
+    poly(s, _hull(ring))
+    for (y, z, d) in JIG_PTS:
+        circle(s, y, z, d)
+    jig = ext_op(comp, s, JIG_T, NEW, name='Feed drill jig (printed)')
+    plug = ring_body(comp, PLATE_MX[1] + JIG_T, PLATE_MX[1] + JIG_T + 3.0, 20.0, None, 'Jig locator plug (printed)')
+    s = sketch_at(comp, PLATE_MX[1] - 1.5)
+    circle(s, 0, 0, 13.9)
+    ext_op(comp, s, JIG_T + 1.5, JOIN, target=plug)
+    occ_by_name('Feed Drill Jig').isLightBulbOn = False
+    return jig
+
+
+def feed_motion_v3():
+    o = occ_by_name('Feed Wheel')
+    _revolute(J_FEED, o, occ_by_name('Side Plates'), _circ_edge(o, SPACER_D / 2, FEED_SPACERS[-1][1]))   # shaft ends have REX flats
+    link('SV2 feed chain 1:1', J_FLY, '360 deg', J_FEED, '360 deg', False)
+    print('feed motion ok')
+
+
+def ball_feed_v3():
+    """Ball (Ø71.1 - 0.2) up the column y COL_Y from z -110 to the flywheel. Expect only the Gecko wheels (squeeze)."""
+    tbm = adsk.fusion.TemporaryBRepManager.get()
+    fixed = [(c, b) for c, b in _bodies() if c not in ('Hood', 'Hood Ring Gear', 'Flywheel')]
+    hits = {}
+    for i in range(39):
+        z = -110.0 + 2.5 * i
+        sph = tbm.createSphere(P3.create(LANE_C / 10, COL_Y / 10, z / 10), (BALL_D - 0.2) / 20)
+        for c, b in fixed:
+            ts = tbm.copy(sph)
+            tbm.booleanOperation(ts, tbm.copy(b), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+            if ts and ts.volume > 1e-5:
+                hits.setdefault(b.name, []).append(round(z))
+    print('ball up the column hits:', {k: (min(v), max(v)) for k, v in hits.items()} if hits else 'none')
+
+
+def export_feed_stls(folder=r'C:\Users\Adamh\OneDrive\Desktop\FTC-Robot\Mechanical\shooter-v2\print'):
+    em = design.exportManager
+    for occ_name, body_name, fn in (('Feed Backstop', 'Feed backstop (printed)', 'feed-backstop.stl'),
+                                    ('Feed Drill Jig', 'Feed drill jig (printed)', 'feed-drill-jig.stl'),
+                                    ('Feed Drill Jig', 'Jig locator plug (printed)', 'feed-jig-plug.stl')):
+        b = occ_by_name(occ_name).component.bRepBodies.itemByName(body_name)
+        o = em.createSTLExportOptions(b, folder + '\\' + fn)
+        o.meshRefinement = adsk.fusion.MeshRefinementSettings.MeshRefinementHigh
+        em.execute(o)
+    print('exported feed STLs')
