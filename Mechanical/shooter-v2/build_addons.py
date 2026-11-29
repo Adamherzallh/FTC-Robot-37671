@@ -414,9 +414,9 @@ def build_hardware():
 # ---------------- squeeze liner ----------------
 BALL_D = 71.1
 WHEEL_R = 48.0
-SQUEEZE = 4.5                          # mm of ball squeeze; reprint the shim to tune (3 / 4.5 / 6)
+SQUEEZE = 3.0                          # mm of ball squeeze; reprint the shim to tune (3 / 4.5 / 6)
 SHIM_R_OUT = 120.0                     # hood liner's inner surface
-SHIM_R_IN = WHEEL_R + BALL_D - SQUEEZE # 114.6
+SHIM_R_IN = WHEEL_R + BALL_D - SQUEEZE # 116.1
 SHIM_TH = (-2.0, 71.6)                 # liner span, hood frame (alpha = 0)
 SHIM_LEAD = 12.0                       # deg of lead-in ramp at the entry (bottom) end
 SHIM_X = (-64.5, -7.5)                 # slots between the hood's 7 mm liner ribs (x -65 / -7), 0.5 mm each side

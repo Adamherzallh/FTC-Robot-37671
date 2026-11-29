@@ -19,7 +19,7 @@ FAN_MX = (LANE[0] - FAN_T, LANE[0])     # -79..-73
 FAN_PX = (LANE[1], LANE[1] + FAN_T)     # 5..11
 HOOD_R_OUT = 122.0                      # fan plates reach the ring gear's tooth root
 HOOD_TH = (-2.0, 72.0)                  # hood span at alpha 0 (same as before)
-LINER_R_IN = WHEEL_R + BALL_D - SQUEEZE # 114.6: 4.5 mm squeeze built into the hood
+LINER_R_IN = WHEEL_R + BALL_D - SQUEEZE # 116.1: 3 mm squeeze built into the hood
 LINER_R_OUT = 120.0
 LEAD_DEG = 10.0                         # entry lead-in
 RIB_X = [(-55.0, -51.0), (-17.0, -13.0)]
@@ -405,7 +405,7 @@ def build_hood_v3():
 # Its surface sits on the liner radius, so the squeeze at the roller matches the liner (SQUEEZE).
 CR_TH = 66.0                            # deg at alpha 0; hood exit is HOOD_TH[1] = 72
 CR_D = 26.0
-CR_R = LINER_R_IN + CR_D / 2            # 127.6 roller centre radius
+CR_R = LINER_R_IN + CR_D / 2            # 129.1 roller centre radius
 CR_LOBE_R = 8.0                         # plate material round the bolt
 # The servo bracket (x >= 2, r >= 126) sweeps through the +x end at alpha -45, so everything stays at x <= -3:
 # the +x end sits in a printed arm inside the lane instead of the +x fan plate.
