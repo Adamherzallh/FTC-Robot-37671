@@ -22,6 +22,7 @@ A powered Gecko wheel under the flywheel lifts the ball into the flywheel. It's 
 | Backstop | 131, −82 and 131, −60 | Ø4.3 (M4 clearance) | rear half |
 
 **How to drill:**
+- Keep each side plate spliced (front half, rear half and splice plate bolted together). The jig locates on front-half features, but its backstop holes land in the rear half.
 - Print `print/feed-drill-jig.stl` and `print/feed-jig-plug.stl`.
 - Lay the jig on the plate's **inner** face. Drop the plug through the jig into the 2 mm bearing recess of the flywheel bore, and bolt the jig with M5 through standoff hole 1 at (−40, −80).
 - Drill Ø4 pilots through the jig. Flip the jig over for the other plate.
@@ -47,7 +48,23 @@ A powered Gecko wheel under the flywheel lifts the ball into the flywheel. It's 
 - **`ball_feed_v3()`:** a ball up the y 82 column touches only the Gecko wheels (z −80..−48) and clears the backstop.
 - **`ball_v3()`:** now reports Gecko hits at every α. Its inlet tail runs 125 mm straight down, through the feed wheel. That's expected. At α −30 and −45 it also hits the feed shaft and spacers, because those test columns sit at y 56–70, not y 82.
 
+## Fusion rebuild
+Run these in order:
+1. `_cleanup_motion()`
+2. `remove_comp('Flywheel')`
+3. `remove_comp('Side Bearings')`
+4. `build_flywheel_v3()`
+5. `build_feed_v3()`
+6. `build_feed_jig()`
+7. `build_motion_v3()`
+8. `feed_motion_v3()`
+9. `apply_colors_v3()`
+10. `export_feed_stls()`
+
+`build_motion_v3()` deletes the feed joint, so `feed_motion_v3()` must come after it. Rebuilding the plates drops the drilled holes; run `drill_plates()` again.
+
 ## Still open
+- **Flywheel sprocket hub:** the feed chain envelope (x −109.2..−101.2) overlaps the first flywheel sprocket's clamping hub by 2.6 mm along the shaft. That hub's Ø20 is a placeholder. Check that the real 3302 hub stays inside the chain's inner radius of about 14 mm before cutting the shafts. If it doesn't, add a spacer between the sprockets; that lengthens both shafts and the 14.8 spacer, but the holes don't move.
 - **Gecko width:** `GECKO_W` = 15 is a **placeholder**, because goBILDA's page doesn't list it. Measure the wheel and set the printed spacer lengths from it.
 - **High hood angles:** the ball column at y 82 only clears the hood liner tip at α ≥ about −10 (launch under about 25°). Higher angles need the feed reworked; that's a separate issue, and the feed wheel doesn't fix it.
 - **Chain guard:** extend it over both chains.

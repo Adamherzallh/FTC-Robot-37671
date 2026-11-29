@@ -25,7 +25,8 @@ Every part touches its neighbour: `contacts_v3()` reports none floating.
 
 | x | Part |
 |---|---|
-| −104.5..−103.8 | E-clip |
+| −115.3..−114.6 | E-clip |
+| −114.6..−103.8 | 14T sprocket for the feed wheel chain (hub outboard) |
 | −103.8..−93 | 14T sprocket (hub outboard) |
 | −93..−89 | Spacer Ø10 |
 | −89..−84 | Bearing, flange on the outside of the −x plate (plate −88..−82) |
@@ -40,7 +41,7 @@ Every part touches its neighbour: `contacts_v3()` reports none floating.
 | 31..36 | Bearing, flange on the outside of the +x plate (plate 29..35) |
 | 36..37 | Spacer, then E-clip 37..37.7 |
 
-- **Shaft:** 8 mm REX, 148 long (x −107..41). Cut it from a longer goBILDA REX shaft.
+- **Shaft:** 8 mm REX, 158.8 long (x −117.8..41), lengthened from 148 for the feed wheel sprocket. Cut it from a longer goBILDA REX shaft.
 - **Spacers:** Ø10 steel (goBILDA 1522-style), clear of the bearing outer races.
 
 ## Hood (new, printed)
