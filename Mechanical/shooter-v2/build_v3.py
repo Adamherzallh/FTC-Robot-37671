@@ -28,6 +28,7 @@ HUB_R = 20.0                            # fan plate boss round the bearing (was 
 
 BRG_OD, BRG_FL_D, BRG_FL_T = 14.0, 15.0, 1.0
 BRG_D = BRG_OD                          # side plate bearing bore
+HOOD_BORE = 14.1                        # printed bearing seats in the hood (review: Ø14.00 prints tight in PLA)
 PLATE_MX = (-88.0, -82.0)
 PLATE_PX = (29.0, 35.0)                 # inner gap 111 = motor 107.7 + 3.3
 WHEEL_A, WHEEL_B, WHEEL_BORE = (-68.0, -36.0), (-36.0, -4.0), 14.0
@@ -142,7 +143,7 @@ def _fan_outline():
 def build_hood_v3():
     comp = get_comp('Hood')
     s = sketch_at(comp, FAN_MX[0]); s[0].name = 'Fan plate -x'
-    poly(s, _fan_outline()); circle(s, 0, 0, BRG_OD)
+    poly(s, _fan_outline()); circle(s, 0, 0, HOOD_BORE)
     hood = ext_op(comp, s, FAN_T, NEW, name='Hood (printed)')
     a0, a1 = HOOD_TH[0] * D2R, HOOD_TH[1] * D2R
     inner = []
@@ -157,7 +158,7 @@ def build_hood_v3():
     ext_op(comp, s, LANE[1] - LANE[0], JOIN, target=hood)
     # +x plate after the liner, so it touches the hood body and fuses to it
     s = sketch_at(comp, FAN_PX[0]); s[0].name = 'Fan plate +x'
-    poly(s, _fan_outline()); circle(s, 0, 0, BRG_OD)
+    poly(s, _fan_outline()); circle(s, 0, 0, HOOD_BORE)
     ext_op(comp, s, FAN_T, JOIN, target=hood)
     for (x0, x1) in RIB_X:
         s = sketch_at(comp, x0)
@@ -244,7 +245,7 @@ def build_motion_v3():
     fly, hood = occ_by_name('Flywheel'), occ_by_name('Hood')
     _rigid('SV2 hood group', [hood, occ_by_name('Hood Ring Gear')])
     _revolute(J_FLY, fly, plates, _circ_edge(fly, 4.0, SHAFT_X[1]))
-    _revolute(J_HOOD, hood, plates, _circ_edge(hood, BRG_OD / 2, FAN_PX[0]))
+    _revolute(J_HOOD, hood, plates, _circ_edge(hood, HOOD_BORE / 2, FAN_PX[0]))
     pin = occ_by_name('Servo Pinion')
     _revolute(J_PIN, pin, plates, _circ_edge(pin, 1.7, PINION_X[1]))
     mot = occ_by_name('Motor Rotor')
@@ -420,7 +421,9 @@ def build_boss_collars(comp, hood):
 # Printed roller fixed on an 8 mm REX shaft (120 mm stock cut to CR_SHAFT_X), spinning in 2x goBILDA
 # 1611-0514-4008 flanged bearings: one in the -x fan plate, one in a printed arm inside the lane.
 # Its surface sits on the liner radius, so the squeeze at the roller matches the liner (SQUEEZE).
-# Stack along x: e-clip | bearing (-x plate) | spacer | roller | spacer | bearing (arm) | e-clip.
+# Stack along x: bearing (-x plate) | spacer | roller | spacer | e-clip | bearing (arm) | e-clip.
+# The shaft is located by the two clips either side of the arm bearing; the -x end just floats in its bearing,
+# which keeps it 1.7 mm off the -x side plate (review: was 0.5) and leaves 2 mm of shaft past the outer clip.
 CR_TH = 66.0                            # deg at alpha 0; hood exit is HOOD_TH[1] = 72
 CR_D = 26.0
 CR_R = LINER_R_IN + CR_D / 2            # 129.1 roller centre radius
@@ -432,9 +435,9 @@ CR_BRG_M = (-80.0, -75.0, True)         # flange on the -x plate's outer face (-
 CR_BRG_P = (-7.0, -2.0, False)          # flange on the arm's +x face (-3)
 CR_SP_M = (-75.0, -72.0)                # Ø10 spacer, through the plate bore to the roller
 CR_X = (-72.0, -10.0)                   # roller, 1 mm clear of the plate (-73) and arm (-9) faces
-CR_SP_P = (-10.0, -7.0)
-CR_ECLIPS = [(-80.7, -80.0), (-2.0, -1.3)]
-CR_SHAFT_X = (-81.5, -0.5)              # 81 mm, cut from 120 mm REX
+CR_SP_P = (-10.0, -7.7)                 # 2.3 mm spacer, roller to inner clip
+CR_ECLIPS = [(-7.7, -7.0), (-2.0, -1.3)]   # both on the arm bearing; grooves 2.0 and 7.7 mm from the +x end
+CR_SHAFT_X = (-80.3, 0.7)               # 81 mm, cut from 120 mm REX; +x end stays under x 2 (servo bracket)
 CR_WINDOW_D = CR_D + 3.0                # pocket cut in the liner/ribs round the roller
 
 
@@ -477,7 +480,7 @@ def build_counter_roller(comp, hood):
     ext_op(comp, s, CR_ARM_X[1] - CR_ARM_X[0], JOIN, target=hood, pick=lambda p: True)
     # Ø14 bearing bores (light press) in the -x plate and the arm
     for x0, x1 in ((FAN_MX[0], FAN_MX[1]), CR_ARM_X):
-        s = sketch_at(comp, x0); circle(s, cy, cz, BRG_OD)
+        s = sketch_at(comp, x0); circle(s, cy, cz, HOOD_BORE)
         ext_op(comp, s, x1 - x0, CUT, target=hood, pick=lambda p: True)
     # roller (REX bore), spacers, bearings, e-clips, shaft
     roller = ring_body(comp, CR_X[0], CR_X[1], CR_D, REX_BORE_D, 'Counter roller (printed, REX bore)', cy, cz)
