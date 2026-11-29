@@ -397,6 +397,62 @@ def build_hood_v3():
     comp = occ.component
     _ring_bolt_holes(comp, comp.bRepBodies.itemByName('Hood (printed)'))
     print('ring bolt holes + nut pockets cut')
+    build_counter_roller(comp, comp.bRepBodies.itemByName('Hood (printed)'))
+
+
+# ---------------- passive counter roller at the hood exit ----------------
+# Printed roller on 2x 625ZZ (5x16x5) spinning on an M5 bolt through both fan plates.
+# Its surface sits on the liner radius, so the squeeze at the roller matches the liner (SQUEEZE).
+CR_TH = 66.0                            # deg at alpha 0; hood exit is HOOD_TH[1] = 72
+CR_D = 26.0
+CR_R = LINER_R_IN + CR_D / 2            # 127.6 roller centre radius
+CR_LOBE_R = 8.0                         # plate material round the bolt
+# The servo bracket (x >= 2, r >= 126) sweeps through the +x end at alpha -45, so everything stays at x <= -3:
+# the +x end sits in a printed arm inside the lane instead of the +x fan plate.
+CR_ARM_X = (-9.0, -3.0)                 # arm off the liner; M5 SHCS head sunk 5 deep from its +x face
+CR_X = (LANE[0] + 1.0, CR_ARM_X[0] - 1.0)   # -72..-10; 1 mm M5 washer at each end
+CR_WINDOW_D = CR_D + 3.0                # pocket cut in the liner/ribs round the roller
+M5_CLR, M5_HEAD, M5_NUT_AF, M5_NUT_T = 5.3, (9.0, 5.0), 8.3, 4.0
+BRG625 = (5.0, 16.0, 5.0)
+
+
+def build_counter_roller(comp, hood):
+    cy, cz = CR_R * math.cos(CR_TH * D2R), CR_R * math.sin(CR_TH * D2R)
+    lobe = arc_pts(cy, cz, CR_LOBE_R, 0, 2 * math.pi, 36)[:-1]
+    root = arc_pts(0, 0, HOOD_R_OUT - 2, (CR_TH - 14) * D2R, (CR_TH + 6) * D2R, 12)
+    # lobe on the -x fan plate
+    s = sketch_at(comp, FAN_MX[0])
+    poly(s, _hull(lobe + root))
+    ext_op(comp, s, FAN_T, JOIN, target=hood, pick=lambda p: True)
+    # window through the liner and ribs (lane only)
+    s = sketch_at(comp, LANE[0]); s[0].name = 'Counter roller window'
+    circle(s, cy, cz, CR_WINDOW_D)
+    ext_op(comp, s, LANE[1] - LANE[0], CUT, target=hood, pick=lambda p: True)
+    # +x arm, rooted on the liner either side of the window
+    s = sketch_at(comp, CR_ARM_X[0]); s[0].name = 'Counter roller arm'
+    poly(s, _hull(lobe + arc_pts(0, 0, LINER_R_OUT - 1, (CR_TH - 16) * D2R, (CR_TH + 6) * D2R, 12)))
+    ext_op(comp, s, CR_ARM_X[1] - CR_ARM_X[0], JOIN, target=hood, pick=lambda p: True)
+    # bolt hole, head counterbore in the arm, nut pocket on the -x plate's lane face
+    s = sketch_at(comp, FAN_MX[0]); circle(s, cy, cz, M5_CLR)
+    ext_op(comp, s, CR_ARM_X[1] - FAN_MX[0], CUT, target=hood, pick=lambda p: True)
+    s = sketch_at(comp, CR_ARM_X[1] - M5_HEAD[1]); circle(s, cy, cz, M5_HEAD[0])
+    ext_op(comp, s, M5_HEAD[1], CUT, target=hood, pick=lambda p: True)
+    s = sketch_at(comp, LANE[0] - M5_NUT_T); poly(s, hex_pts(cy, cz, M5_NUT_AF, CR_TH * D2R))
+    ext_op(comp, s, M5_NUT_T, CUT, target=hood, pick=lambda p: True)
+    # roller with bearing pockets, bearings, washers, bolt
+    r = ring_body(comp, CR_X[0], CR_X[1], CR_D, BRG625[1], 'Counter roller (printed)', cy, cz)
+    add_ring(comp, r, CR_X[0] + BRG625[2], CR_X[1] - BRG625[2], BRG625[1], 8.0, cy, cz)
+    ring_body(comp, CR_X[0], CR_X[0] + BRG625[2], BRG625[1], BRG625[0], 'Bearing 625ZZ roller -x', cy, cz)
+    ring_body(comp, CR_X[1] - BRG625[2], CR_X[1], BRG625[1], BRG625[0], 'Bearing 625ZZ roller +x', cy, cz)
+    ring_body(comp, LANE[0], CR_X[0], 10.0, BRG625[0], 'Washer M5 roller -x', cy, cz)
+    ring_body(comp, CR_X[1], CR_ARM_X[0], 10.0, BRG625[0], 'Washer M5 roller +x', cy, cz)
+    bolt_len = CR_ARM_X[1] - M5_HEAD[1] - (LANE[0] - M5_NUT_T)
+    ring_body(comp, LANE[0] - M5_NUT_T, CR_ARM_X[1] - M5_HEAD[1], 5.0, None, f'Bolt M5x{bolt_len:.0f} SHCS roller', cy, cz)
+    ring_body(comp, CR_ARM_X[1] - M5_HEAD[1], CR_ARM_X[1], 8.5, None, 'Bolt M5 head', cy, cz)
+    poly_body = sketch_at(comp, LANE[0] - M5_NUT_T); poly(poly_body, hex_pts(cy, cz, 8.0, CR_TH * D2R))
+    circle(poly_body, cy, cz, 5.0)
+    ext_op(comp, poly_body, M5_NUT_T, NEW, pick=lambda p: p.profileLoops.count == 2, name='Nut M5 roller')
+    print('counter roller at r', CR_R, 'th', CR_TH, 'yz', round(cy, 1), round(cz, 1))
 
 
 def build_bracket():
