@@ -438,6 +438,27 @@ CR_SHAFT_X = (-81.5, -0.5)              # 81 mm, cut from 120 mm REX
 CR_WINDOW_D = CR_D + 3.0                # pocket cut in the liner/ribs round the roller
 
 
+# REX bore, same numbers as parts/rex-hex-sleeve.js: shaft is 7.0 across flats, 8.0 over the ground tips
+REX_BORE_AF, REX_BORE_D = 7.25, 8.25
+
+
+def rex_bore(comp, body, x0, x1, cy, cz):
+    """Turn a round REX_BORE_D bore into the REX shape: fill the six segments outside the 7.25 A/F flats."""
+    s = sketch_at(comp, x0); s[0].name = 'REX bore flats'
+    circle(s, cy, cz, REX_BORE_D)
+    poly(s, hex_pts(cy, cz, REX_BORE_AF, 0.0))
+    ext_op(comp, s, x1 - x0, JOIN, target=body, pick=lambda p: 0.5 < p.areaProperties().area * 100 < 3.0)
+
+
+
+def rex_flats(comp, body, x0, x1, cy, cz):
+    """Cut the six 7.0 A/F flats into a round Ø8 shaft body so it matches a real REX shaft."""
+    s = sketch_at(comp, x0); s[0].name = 'REX shaft flats'
+    circle(s, cy, cz, 8.0)
+    poly(s, hex_pts(cy, cz, 7.0, 0.0))
+    ext_op(comp, s, x1 - x0, CUT, target=body, pick=lambda p: 0.5 < p.areaProperties().area * 100 < 3.0)
+
+
 def build_counter_roller(comp, hood):
     cy, cz = CR_R * math.cos(CR_TH * D2R), CR_R * math.sin(CR_TH * D2R)
     lobe = arc_pts(cy, cz, CR_LOBE_R, 0, 2 * math.pi, 36)[:-1]
@@ -459,7 +480,8 @@ def build_counter_roller(comp, hood):
         s = sketch_at(comp, x0); circle(s, cy, cz, BRG_OD)
         ext_op(comp, s, x1 - x0, CUT, target=hood, pick=lambda p: True)
     # roller (REX bore), spacers, bearings, e-clips, shaft
-    ring_body(comp, CR_X[0], CR_X[1], CR_D, 8.0, 'Counter roller (printed, REX bore)', cy, cz)
+    roller = ring_body(comp, CR_X[0], CR_X[1], CR_D, REX_BORE_D, 'Counter roller (printed, REX bore)', cy, cz)
+    rex_bore(comp, roller, CR_X[0], CR_X[1], cy, cz)
     for x0, x1 in (CR_SP_M, CR_SP_P):
         ring_body(comp, x0, x1, SPACER_D, 8.0, f'Spacer {x1 - x0:g} mm roller', cy, cz)
     for spec, n in ((CR_BRG_M, '-x'), (CR_BRG_P, '+x')):
@@ -472,8 +494,9 @@ def build_counter_roller(comp, hood):
             add_ring(comp, b, x1 - BRG_FL_T, x1, BRG_FL_D, 8.0, cy, cz)
     for x0, x1 in CR_ECLIPS:
         ring_body(comp, x0, x1, 11.8, 8.0, 'E-clip 2106 8mm REX roller', cy, cz)
-    ring_body(comp, CR_SHAFT_X[0], CR_SHAFT_X[1], 8.0, None,
-              f'Shaft 8mm REX roller {CR_SHAFT_X[1] - CR_SHAFT_X[0]:.0f} mm (cut from 120)', cy, cz)
+    shaft = ring_body(comp, CR_SHAFT_X[0], CR_SHAFT_X[1], 8.0, None,
+                      f'Shaft 8mm REX roller {CR_SHAFT_X[1] - CR_SHAFT_X[0]:.0f} mm (cut from 120)', cy, cz)
+    rex_flats(comp, shaft, CR_SHAFT_X[0], CR_SHAFT_X[1], cy, cz)
     print('counter roller at r', CR_R, 'th', CR_TH, 'yz', round(cy, 1), round(cz, 1))
 
 
