@@ -24,7 +24,7 @@ LINER_R_OUT = 120.0
 LEAD_DEG = 10.0                         # entry lead-in
 RIB_X = [(-55.0, -51.0), (-17.0, -13.0)]
 RIB_R = 124.0
-HUB_R = 14.0                            # fan plate boss round the bearing
+HUB_R = 20.0                            # fan plate boss round the bearing (was 14: felt flimsy on the first print)
 
 BRG_OD, BRG_FL_D, BRG_FL_T = 14.0, 15.0, 1.0
 BRG_D = BRG_OD                          # side plate bearing bore
@@ -398,28 +398,50 @@ def build_hood_v3():
     _ring_bolt_holes(comp, comp.bRepBodies.itemByName('Hood (printed)'))
     print('ring bolt holes + nut pockets cut')
     build_counter_roller(comp, comp.bRepBodies.itemByName('Hood (printed)'))
+    build_boss_collars(comp, comp.bRepBodies.itemByName('Hood (printed)'))
+
+
+# outboard collars round the hood bearings: thicker boss without touching the spinning stack
+COLLAR_D = 2 * HUB_R - 6.0              # Ø34
+COLLAR_BORE = BRG_FL_D + 1.0            # Ø16, clears the Ø15 flange
+COLLAR_M = (PLATE_MX[1] + 1.0, FAN_MX[0])   # -81..-79, 1 mm off the -x side plate
+COLLAR_P = (FAN_PX[1], FAN_PX[1] + 5.0)     # 11..16, round the flange and the 19 mm spacer
+
+
+def build_boss_collars(comp, hood):
+    for x0, x1 in (COLLAR_M, COLLAR_P):
+        s = sketch_at(comp, x0); s[0].name = f'Boss collar {x0:g}'
+        circle(s, 0, 0, COLLAR_D); circle(s, 0, 0, COLLAR_BORE)
+        ext_op(comp, s, x1 - x0, JOIN, target=hood, pick=lambda p: p.profileLoops.count == 2)
+    print('boss collars added')
 
 
 # ---------------- passive counter roller at the hood exit ----------------
-# Printed roller on 2x 625ZZ (5x16x5) spinning on an M5 bolt through both fan plates.
+# Printed roller fixed on an 8 mm REX shaft (120 mm stock cut to CR_SHAFT_X), spinning in 2x goBILDA
+# 1611-0514-4008 flanged bearings: one in the -x fan plate, one in a printed arm inside the lane.
 # Its surface sits on the liner radius, so the squeeze at the roller matches the liner (SQUEEZE).
+# Stack along x: e-clip | bearing (-x plate) | spacer | roller | spacer | bearing (arm) | e-clip.
 CR_TH = 66.0                            # deg at alpha 0; hood exit is HOOD_TH[1] = 72
 CR_D = 26.0
 CR_R = LINER_R_IN + CR_D / 2            # 129.1 roller centre radius
-CR_LOBE_R = 8.0                         # plate material round the bolt
-# The servo bracket (x >= 2, r >= 126) sweeps through the +x end at alpha -45, so everything stays at x <= -3:
+CR_LOBE_R = 11.0                        # plate/arm material round the Ø14 bearing bore
+# The servo bracket (x >= 2, r >= 126) sweeps through the +x end at alpha -45, so everything stays at x < 2:
 # the +x end sits in a printed arm inside the lane instead of the +x fan plate.
-CR_ARM_X = (-9.0, -3.0)                 # arm off the liner; M5 SHCS head sunk 5 deep from its +x face
-CR_X = (LANE[0] + 1.0, CR_ARM_X[0] - 1.0)   # -72..-10; 1 mm M5 washer at each end
+CR_ARM_X = (-9.0, -3.0)
+CR_BRG_M = (-80.0, -75.0, True)         # flange on the -x plate's outer face (-79)
+CR_BRG_P = (-7.0, -2.0, False)          # flange on the arm's +x face (-3)
+CR_SP_M = (-75.0, -72.0)                # Ø10 spacer, through the plate bore to the roller
+CR_X = (-72.0, -10.0)                   # roller, 1 mm clear of the plate (-73) and arm (-9) faces
+CR_SP_P = (-10.0, -7.0)
+CR_ECLIPS = [(-80.7, -80.0), (-2.0, -1.3)]
+CR_SHAFT_X = (-81.5, -0.5)              # 81 mm, cut from 120 mm REX
 CR_WINDOW_D = CR_D + 3.0                # pocket cut in the liner/ribs round the roller
-M5_CLR, M5_HEAD, M5_NUT_AF, M5_NUT_T = 5.3, (9.0, 5.0), 8.3, 4.0
-BRG625 = (5.0, 16.0, 5.0)
 
 
 def build_counter_roller(comp, hood):
     cy, cz = CR_R * math.cos(CR_TH * D2R), CR_R * math.sin(CR_TH * D2R)
     lobe = arc_pts(cy, cz, CR_LOBE_R, 0, 2 * math.pi, 36)[:-1]
-    root = arc_pts(0, 0, HOOD_R_OUT - 2, (CR_TH - 14) * D2R, (CR_TH + 6) * D2R, 12)
+    root = arc_pts(0, 0, HOOD_R_OUT - 2, (CR_TH - 16) * D2R, (CR_TH + 6) * D2R, 12)
     # lobe on the -x fan plate
     s = sketch_at(comp, FAN_MX[0])
     poly(s, _hull(lobe + root))
@@ -430,28 +452,28 @@ def build_counter_roller(comp, hood):
     ext_op(comp, s, LANE[1] - LANE[0], CUT, target=hood, pick=lambda p: True)
     # +x arm, rooted on the liner either side of the window
     s = sketch_at(comp, CR_ARM_X[0]); s[0].name = 'Counter roller arm'
-    poly(s, _hull(lobe + arc_pts(0, 0, LINER_R_OUT - 1, (CR_TH - 16) * D2R, (CR_TH + 6) * D2R, 12)))
+    poly(s, _hull(lobe + arc_pts(0, 0, LINER_R_OUT - 1, (CR_TH - 18) * D2R, (CR_TH + 6) * D2R, 12)))
     ext_op(comp, s, CR_ARM_X[1] - CR_ARM_X[0], JOIN, target=hood, pick=lambda p: True)
-    # bolt hole, head counterbore in the arm, nut pocket on the -x plate's lane face
-    s = sketch_at(comp, FAN_MX[0]); circle(s, cy, cz, M5_CLR)
-    ext_op(comp, s, CR_ARM_X[1] - FAN_MX[0], CUT, target=hood, pick=lambda p: True)
-    s = sketch_at(comp, CR_ARM_X[1] - M5_HEAD[1]); circle(s, cy, cz, M5_HEAD[0])
-    ext_op(comp, s, M5_HEAD[1], CUT, target=hood, pick=lambda p: True)
-    s = sketch_at(comp, LANE[0] - M5_NUT_T); poly(s, hex_pts(cy, cz, M5_NUT_AF, CR_TH * D2R))
-    ext_op(comp, s, M5_NUT_T, CUT, target=hood, pick=lambda p: True)
-    # roller with bearing pockets, bearings, washers, bolt
-    r = ring_body(comp, CR_X[0], CR_X[1], CR_D, BRG625[1], 'Counter roller (printed)', cy, cz)
-    add_ring(comp, r, CR_X[0] + BRG625[2], CR_X[1] - BRG625[2], BRG625[1], 8.0, cy, cz)
-    ring_body(comp, CR_X[0], CR_X[0] + BRG625[2], BRG625[1], BRG625[0], 'Bearing 625ZZ roller -x', cy, cz)
-    ring_body(comp, CR_X[1] - BRG625[2], CR_X[1], BRG625[1], BRG625[0], 'Bearing 625ZZ roller +x', cy, cz)
-    ring_body(comp, LANE[0], CR_X[0], 10.0, BRG625[0], 'Washer M5 roller -x', cy, cz)
-    ring_body(comp, CR_X[1], CR_ARM_X[0], 10.0, BRG625[0], 'Washer M5 roller +x', cy, cz)
-    bolt_len = CR_ARM_X[1] - M5_HEAD[1] - (LANE[0] - M5_NUT_T)
-    ring_body(comp, LANE[0] - M5_NUT_T, CR_ARM_X[1] - M5_HEAD[1], 5.0, None, f'Bolt M5x{bolt_len:.0f} SHCS roller', cy, cz)
-    ring_body(comp, CR_ARM_X[1] - M5_HEAD[1], CR_ARM_X[1], 8.5, None, 'Bolt M5 head', cy, cz)
-    poly_body = sketch_at(comp, LANE[0] - M5_NUT_T); poly(poly_body, hex_pts(cy, cz, 8.0, CR_TH * D2R))
-    circle(poly_body, cy, cz, 5.0)
-    ext_op(comp, poly_body, M5_NUT_T, NEW, pick=lambda p: p.profileLoops.count == 2, name='Nut M5 roller')
+    # Ø14 bearing bores (light press) in the -x plate and the arm
+    for x0, x1 in ((FAN_MX[0], FAN_MX[1]), CR_ARM_X):
+        s = sketch_at(comp, x0); circle(s, cy, cz, BRG_OD)
+        ext_op(comp, s, x1 - x0, CUT, target=hood, pick=lambda p: True)
+    # roller (REX bore), spacers, bearings, e-clips, shaft
+    ring_body(comp, CR_X[0], CR_X[1], CR_D, 8.0, 'Counter roller (printed, REX bore)', cy, cz)
+    for x0, x1 in (CR_SP_M, CR_SP_P):
+        ring_body(comp, x0, x1, SPACER_D, 8.0, f'Spacer {x1 - x0:g} mm roller', cy, cz)
+    for spec, n in ((CR_BRG_M, '-x'), (CR_BRG_P, '+x')):
+        x0, x1, fl0 = spec
+        if fl0:
+            b = ring_body(comp, x0, x0 + BRG_FL_T, BRG_FL_D, 8.0, f'Bearing 1611-0514-4008 roller {n}', cy, cz)
+            add_ring(comp, b, x0 + BRG_FL_T, x1, BRG_OD, 8.0, cy, cz)
+        else:
+            b = ring_body(comp, x0, x1 - BRG_FL_T, BRG_OD, 8.0, f'Bearing 1611-0514-4008 roller {n}', cy, cz)
+            add_ring(comp, b, x1 - BRG_FL_T, x1, BRG_FL_D, 8.0, cy, cz)
+    for x0, x1 in CR_ECLIPS:
+        ring_body(comp, x0, x1, 11.8, 8.0, 'E-clip 2106 8mm REX roller', cy, cz)
+    ring_body(comp, CR_SHAFT_X[0], CR_SHAFT_X[1], 8.0, None,
+              f'Shaft 8mm REX roller {CR_SHAFT_X[1] - CR_SHAFT_X[0]:.0f} mm (cut from 120)', cy, cz)
     print('counter roller at r', CR_R, 'th', CR_TH, 'yz', round(cy, 1), round(cz, 1))
 
 
