@@ -1,6 +1,6 @@
 # shooter v4: motor under the servo on goBILDA 1121 low-side U-channel, servo in a goBILDA 1805-0043-0001
 # servo block on the +x rail, two idle rollers on 6 mm rods, 12 mm ring gear printed with the hood,
-# four snap-fit hood bearings, one M5 tie rod.
+# four snap-fit hood bearings, two M5 tie rods.
 # Builds into its OWN new Fusion document. It never edits `shooter v2` (see guard()).
 #
 # In Fusion:  g = {}; exec(open(r'...\build_v4.py').read(), g)
@@ -33,6 +33,8 @@ MOTOR_A = 168.0                                 # 7 bores x 24: 56 chain links, 
 MOTOR_C = at(MOTOR_A)
 TIE_A, TIE_O = 136.0, 8.0                       # an existing Ø4 grid hole, drilled to 5.5; clear of pinion and chain
 TIE = at(TIE_A, TIE_O)
+FRONT_TIE = (-42.0, -45.0)                      # (y, z) of the second rod: through the plates only, below the
+                                                # channel front (every front channel hole lies inside the wheel)
 PEGS = [(-32.0, 16.0), (-32.0, -16.0), (88.0, 16.0), (112.0, -16.0)]   # printed pegs into channel holes
 PEG_D, PEG_LOOSE_D, PEG_L = 3.7, 3.5, 2.3
 PEG_TIGHT = (112.0, -16.0)                      # one peg clocks the plate, the others only guide (print shrink)
@@ -405,7 +407,8 @@ def build_frame_v4():
 def plate_outline_v4():
     pts = [at(a, o) for a in (CH_FRONT, CH_FRONT + CH_LEN_M) for o in (-24.0, 24.0)]
     rounds = [(0.0, 0.0, 14.0), (FEED_Y, FEED_Z, 15.0), (MOTOR_C[0], MOTOR_C[1], 25.0), (TIE[0], TIE[1], 10.0),
-              (GUIDE_PIN[0], GUIDE_PIN[1], 8.0), (PIN_C[0], PIN_C[1], 27.0)]
+              (GUIDE_PIN[0], GUIDE_PIN[1], 8.0), (PIN_C[0], PIN_C[1], 27.0),
+              (FRONT_TIE[0], FRONT_TIE[1], 11.0)]
     for cy, cz, r in rounds:
         pts += [(cy + r * math.cos(k * math.pi / 36), cz + r * math.sin(k * math.pi / 36)) for k in range(72)]
     pts += [(115.0, -95.0), (140.0, -95.0), (140.0, -47.0)]
@@ -421,6 +424,7 @@ def build_plates_v4():
         circle(s, 0, 0, BRG_RELIEF)                      # locates on the flywheel bearing body
         circle(s, *MOTOR_C, MOTOR_HOLE_D)
         circle(s, *TIE, TIE_HOLE_D)
+        circle(s, *FRONT_TIE, TIE_HOLE_D)
         circle(s, FEED_Y, FEED_Z, PLATE_SEAT_D)
 
     s = sketch_at(comp, PLATE_MX[0])
@@ -680,10 +684,10 @@ def build_backstop_v4():
 def build_tie_v4():
     guard()
     comp = get_comp('Tie Rod + Guide Pin')
-    ty, tz = TIE
-    rod = hex_post(comp, ty, tz, PLATE_MX[1], PLATE_PX[0],
-                   f'M5 hex standoff 12 AF x {PLATE_PX[0] - PLATE_MX[1]:g}', rot=math.atan2(-tz, -ty))
-    expect_x(rod, PLATE_MX[1], PLATE_PX[0])
+    for label, (ty, tz) in (('rear', TIE), ('front', FRONT_TIE)):
+        rod = hex_post(comp, ty, tz, PLATE_MX[1], PLATE_PX[0],
+                       f'M5 hex standoff {label} 12 AF x {PLATE_PX[0] - PLATE_MX[1]:g}', rot=math.atan2(-tz, -ty))
+        expect_x(rod, PLATE_MX[1], PLATE_PX[0])
     cyl(comp, GUIDE_PIN[0], GUIDE_PIN[1], *GUIDE_PIN_X, PIN_D, 'Guide pin (dowel 3x6)')
 
 
@@ -695,6 +699,11 @@ def build_screws_v4():
                               ('+x', (WEB_P[1], WEB_P[1] + 2.75), (WEB_P[1] - 12.0, WEB_P[1]))):
         b = ring_body(comp, *head, 9.5, None, f'M5x12 tie rod {side}', ty, tz)
         join(comp, b, *shank, lambda s: circle(s, ty, tz, 5.0))
+    fy, fz = FRONT_TIE                              # front rod: head and washer sit straight on the printed plate
+    for side, face, out in (('-x', PLATE_MX[0], -1), ('+x', PLATE_PX[1], 1)):
+        b = ring_body(comp, *sorted((face, face + out * 1.0)), 10.0, None, f'M5x10 + washer front rod {side}', fy, fz)
+        join(comp, b, *sorted((face + out * 1.0, face + out * 3.75)), lambda s: circle(s, fy, fz, 9.5))
+        join(comp, b, *sorted((face + out * 1.0, face - out * 9.0)), lambda s: circle(s, fy, fz, 5.0))
     k = 0
     for da in (-8, 8):
         for do in (-8, 8):
