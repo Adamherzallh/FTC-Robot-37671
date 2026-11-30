@@ -1,5 +1,7 @@
 # shooter v2 (V3 layout)
 
+> **The newer v4 layout is described in [V4.md](V4.md). The sizes below are V3.**
+
 Fusion design `shooter v2`. [build_v3.py](build_v3.py) builds everything. It loads [build_addons.py](build_addons.py) for the helpers, ring gear, servo, cartridge and plates, then overrides the layout with real goBILDA sizes. To use it, exec `build_v3.py` in Fusion, then run `build_v3()`, `build_motion_v3()` and `apply_colors_v3()`. The checks are `check_v3()`, `contacts_v3()` and `ball_v3()`.
 
 The original hand-modelled wheel and shaft are kept, hidden, as `REF original flywheel`. The original hood was deleted by mistake during the rebuild. It's still in the document's version history, in the saves from before the V3 layout.

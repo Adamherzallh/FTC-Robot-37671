@@ -1,5 +1,7 @@
 # shooter v2: print list
 
+> **This list is for V3. For v4 prints and parts see [V4.md](V4.md).**
+
 STLs are in [print/](print/), already laid flat (export from Fusion `shooter v2`, V3 layout). No heat-set inserts: every joint uses a normal M4 nut.
 
 ## Print
