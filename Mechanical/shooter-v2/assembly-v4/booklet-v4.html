@@ -1,0 +1,336 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shooter v4: assembly booklet</title>
+<style>
+  @page { size: letter; margin: 14mm; }
+  body { font: 10.3pt/1.4 "Segoe UI", Arial, sans-serif; color: #1c1c1c; margin: 0; }
+  h1 { font-size: 24pt; margin: 0 0 2pt; }
+  .sub { color: #555; margin: 0 0 10pt; }
+  h2 { font-size: 15pt; margin: 0 0 6pt; padding: 3pt 8pt; background: #1c1c1c; color: #fff; break-after: avoid; }
+  h2.stage { background: #c0661a; }
+  h3 { font-size: 11.5pt; margin: 11pt 0 3pt; break-after: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 5pt 0 9pt; font-size: 9.3pt; }
+  th, td { border: .75pt solid #aaa; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  tr { break-inside: avoid; }
+  ol, ul { margin: 3pt 0 7pt; padding-left: 18pt; }
+  li { margin-bottom: 2.5pt; }
+  code { font-family: Consolas, monospace; font-size: 9pt; }
+  .pb { break-before: page; }
+  .warn { border: 1.25pt solid #b3261e; padding: 5pt 9pt; margin: 7pt 0; break-inside: avoid; }
+  .warn b.t { color: #b3261e; }
+  .tip { border: 1.25pt solid #1f7a3a; padding: 5pt 9pt; margin: 7pt 0; break-inside: avoid; }
+  .tip b.t { color: #1f7a3a; }
+  .note { border-left: 3pt solid #555; padding: 1pt 8pt; margin: 7pt 0; break-inside: avoid; }
+  .flag { background: #fff3cd; padding: 0 3pt; }
+  figure { margin: 6pt auto; text-align: center; break-inside: avoid; }
+  figure img { max-width: 88%; }
+  figcaption { font-size: 8.8pt; color: #555; }
+  .step { break-inside: avoid; border: .75pt solid #bbb; border-left: 5pt solid #c0661a; padding: 4pt 9pt 2pt; margin: 8pt 0; }
+  .step h3 { margin: 0 0 3pt; }
+  .step table { margin: 3pt 0 5pt; }
+  .num { display: inline-block; background: #c0661a; color: #fff; border-radius: 3pt; padding: 0 6pt; margin-right: 4pt; }
+  .small { font-size: 9pt; color: #444; }
+  .cb { font-size: 12pt; }
+  .two { columns: 2; column-gap: 14pt; }
+  .two li { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>Shooter v4: assembly booklet</h1>
+<p class="sub">goBILDA 1121 channel frame, 20&deg; tilt, motor under the servo, one-piece printed hood on four snap-in bearings. Source: the CAD (<code>build_v4.py</code>) and <code>V4.md</code>. For pictures of each printed part, its Fusion name and the shaft stack diagrams, see <code>assembly-v4.pdf</code> (same folder).</p>
+
+<div class="note"><b>Orientation.</b> The <b>x axis runs along the flywheel shaft</b>. <b>-x</b> = motor and chain side, <b>+x</b> = servo and ring-gear side. The ball leaves at the wheel end of the channels. Part IDs: <b>P</b> printed, <b>B</b> bought or cut, <b>H</b> screws.</div>
+
+<div class="warn"><b class="t">Read first.</b> Nothing in this design has been printed or built yet, and the geometry has had no independent review. Two open items can stop the build: the wheel-to-hub bolt heads do not fit as drawn (section 7, item 1) and several sizes are assumed (item 3). Items marked <span class="flag">yellow</span> are <b>not from the design</b>: they are my recommendations (tools, thread-locker, tightening) and need your OK.</div>
+
+<h2>1. Parts overview</h2>
+<table>
+<tr><th>Group</th><th>What is in it</th><th>Qty</th></tr>
+<tr><td>Printed (P1&ndash;P8)</td><td>hood, roller &times;2, plate -x, plate +x, feed backstop, servo pinion 27T, wheel sleeve, 9 spacers (+2 spares), 3 test coupons</td><td>7 part types (roller &times;2) + 9 spacers + 3 coupons</td></tr>
+<tr><td>Frame and drive (B1&ndash;B5)</td><td>240 and 192 mm channels, servo block kit, servo, motor</td><td>5</td></tr>
+<tr><td>Rotating parts (B6&ndash;B13)</td><td>8 bearings, 2 Rhino wheels, hub, 2 Gecko wheels, 4 sprockets, chain, 4 e-clips, 2 shafts</td><td>see BOM</td></tr>
+<tr><td>Cut / small (B14&ndash;B16)</td><td>2 roller rods, 2 M5 hex standoffs, 1 dowel</td><td>5</td></tr>
+<tr><td>Screws (H1&ndash;H3)</td><td>M5&times;12 &times;2, M5&times;10 &times;2 + 2 washers, M4&times;8 &times;17</td><td>21 + 2 washers</td></tr>
+</table>
+
+<h3>Build map</h3>
+<table>
+<tr><th>Stage</th><th>Builds</th><th>Needs first</th></tr>
+<tr><td><b>Prep</b></td><td>cut shafts and rods, cut e-clip grooves, drill rear tie-rod holes, print and check coupons, print parts</td><td>&mdash;</td></tr>
+<tr><td><b>A</b></td><td>-x assembly: plate on 240 channel, motor, tie rods</td><td>Prep</td></tr>
+<tr><td><b>B</b></td><td>Hood assembly: bearings, wheel stack, flywheel shaft, rollers</td><td>Prep</td></tr>
+<tr><td><b>C</b></td><td>+x assembly: servo, block, 192 channel, plate, pinion</td><td>Prep</td></tr>
+<tr><td><b>D</b></td><td>Join A and C onto B, feed shaft, backstop, +x fasteners</td><td>A, B, C</td></tr>
+<tr><td><b>E</b></td><td>-x end: spacers, sprockets, chains, e-clips; final checks</td><td>D</td></tr>
+</table>
+<p class="small">A, B and C are independent: build them in parallel or in any order.</p>
+
+<h2 class="pb">2. Bill of materials</h2>
+
+<h3>2.1 Printed (PETG recommended: it suits the snap features better than PLA)</h3>
+<table>
+<tr><th>ID</th><th>Part (file in <code>print-v4/</code>)</th><th>Qty</th><th>Size</th><th>Print notes</th></tr>
+<tr><td>P1</td><td>Hood <code>hood.stl</code></td><td>1</td><td>146 &times; 155 &times; 98</td><td>support needed (+x side prints over the lane), none on the snap hooks</td></tr>
+<tr><td>P2</td><td>Roller <code>roller-x2.stl</code> (file holds one)</td><td>2</td><td>&Oslash;13 &times; 74.4, bore &Oslash;7.0</td><td>print two</td></tr>
+<tr><td>P3</td><td>Side plate -x</td><td>1</td><td>141 &times; 242 &times; 4</td><td></td></tr>
+<tr><td>P4</td><td>Side plate +x</td><td>1</td><td>242 &times; 141 &times; 3</td><td></td></tr>
+<tr><td>P5</td><td>Feed backstop</td><td>1</td><td>107 &times; 38 &times; 17</td><td></td></tr>
+<tr><td>P6</td><td>Servo pinion 27T m2</td><td>1</td><td>&Oslash;58 &times; 4</td><td></td></tr>
+<tr><td>P7</td><td>Wheel sleeve</td><td>1</td><td>&Oslash;13.8 &times; 65.5</td><td>brim</td></tr>
+<tr><td>P8</td><td>Spacers, &Oslash;10 with 8.2 bore: <b>1.5, 4, 4.5, 5.6, 7.2, 9.1, 26.1, 34, 35.5</b></td><td>1 each (9)</td><td>lengths in mm</td><td>0.1 mm layers, brim, <b>measure them</b></td></tr>
+<tr><td>P8s</td><td>Spare spacers 1.3 and 4.2 (replace 1.5 and 4.5 if a stack is too tight)</td><td>as needed</td><td></td><td></td></tr>
+<tr><td>P9</td><td>Coupons: bearing seats, hook gaps, roller bores</td><td>1 each</td><td></td><td>print first; dots mark smallest to largest</td></tr>
+</table>
+
+<h3>2.2 Bought and cut</h3>
+<table>
+<tr><th>ID</th><th>Part</th><th>Qty</th><th>Spec</th></tr>
+<tr><td>B1</td><td>goBILDA low-side U-channel 1121-0009-0240</td><td>1</td><td>240 mm, -x (motor) rail</td></tr>
+<tr><td>B2</td><td>goBILDA low-side U-channel 1121-0007-0192</td><td>1</td><td>192 mm, +x (servo) rail</td></tr>
+<tr><td>B3</td><td>goBILDA servo block kit 3217-0001-2501 (block 1805-0043-0001, hub-shaft 1910-0025-0812)</td><td>1</td><td>the page lists no screws</td></tr>
+<tr><td>B4</td><td>goBILDA servo 2000-0025-0003</td><td>1</td><td></td></tr>
+<tr><td>B5</td><td>goBILDA motor 5203-2402-0001</td><td>1</td><td>&Oslash;37.7, 107.5 long</td></tr>
+<tr><td>B6</td><td>Flanged bearing 1611-0514-4008</td><td>8</td><td>8 mm REX bore, &Oslash;14 body, &Oslash;15 flange, 5 mm long</td></tr>
+<tr><td>B7</td><td>Rhino wheel, 96 mm (3614-0014-0096)</td><td>2</td><td>32 mm wide, &Oslash;14 bore</td></tr>
+<tr><td>B8</td><td>Sonic hub 1309-0016-4008</td><td>1</td><td>&Oslash;32, 8 thick</td></tr>
+<tr><td>B9</td><td>Gecko wheel 3613-4008-0032</td><td>2</td><td>&Oslash;32, width assumed 15</td></tr>
+<tr><td>B10</td><td>14T sprocket 3302-4008-0014, 8 mm bore</td><td>4</td><td>motor, flywheel drive, feed drive, feed</td></tr>
+<tr><td>B11</td><td>8 mm pitch chain</td><td>56 + 32 links</td><td>56 links at 168 mm, 32 links at 72 mm</td></tr>
+<tr><td>B12</td><td>8 mm REX e-clip (2106)</td><td>4</td><td>0.7 thick; grooves cut per section 3</td></tr>
+<tr><td>B13</td><td>8 mm REX shaft, cut</td><td>2</td><td>flywheel 152 mm, feed 150.5 mm</td></tr>
+<tr><td>B14</td><td>&Oslash;6 round rod, M4 female thread, cut</td><td>2</td><td>85 mm, tapped at the -x end</td></tr>
+<tr><td>B15</td><td>M5 hex standoff, 12 mm AF, cut</td><td>2</td><td>99.5 mm</td></tr>
+<tr><td>B16</td><td>Dowel</td><td>1</td><td>&Oslash;3 &times; 6 mm</td></tr>
+</table>
+
+<h3>2.3 Fasteners</h3>
+<table>
+<tr><th>ID</th><th>Fastener</th><th>Qty</th><th>Where</th></tr>
+<tr><td>H1</td><td>M5&times;12 screw</td><td>2</td><td>rear tie rod, one at each end, through the channel web and plate</td></tr>
+<tr><td>H2</td><td>M5&times;10 screw + M5 washer</td><td>2</td><td>front tie rod, one at each end, through the printed plate only</td></tr>
+<tr><td>H3</td><td>M4&times;8 screw</td><td>17</td><td>motor 4, servo block 3, pinion 4, servo tabs 4, rollers 2 (check thread depths before tightening)</td></tr>
+</table>
+<p class="small">Not in the design or the CAD: the bolts that join each Rhino wheel to the hub (open item 1) and any hub clamp screw. Count and size them from the wheel and hub.</p>
+
+<h3>2.4 Consumables <span class="flag">not in the design: recommended</span></h3>
+<table>
+<tr><th>Item</th><th>Grade</th><th>Use</th></tr>
+<tr><td class="flag">Thread-locker</td><td>Loctite 243 (or 242), blue, medium strength, removable</td><td>metal-to-metal screw threads only: motor screws into the motor, M5 screws into the hex standoffs, M4 screws into the roller rods. One small drop on the screw threads.</td></tr>
+<tr><td class="flag">Do <b>not</b> use thread-locker on</td><td>&mdash;</td><td>printed parts, bearings, chain, e-clips, pinion screws (the head sits on plastic). Keep it off the printed plates and hood: some formulas craze PETG and PLA.</td></tr>
+<tr><td class="flag">Light oil or chain lube (optional)</td><td>thin machine oil</td><td>chain only. Keep it off the printed rollers and the wheels.</td></tr>
+</table>
+
+<h3>2.5 Tools <span class="flag">not in the design: recommended</span></h3>
+<table>
+<tr><th>Task</th><th>Tool</th></tr>
+<tr><td>Cut shafts, rods, standoffs</td><td>hacksaw or tube cutter, vise, file and deburring tool, calipers</td></tr>
+<tr><td>E-clip grooves</td><td>retaining-ring groove cutter, or a lathe or rotary tool with a depth stop; the groove diameter and width come from the e-clip's spec</td></tr>
+<tr><td>Tap the rods</td><td>M4 tap and handle, 3.3 mm drill</td></tr>
+<tr><td>Rear tie-rod holes</td><td>drill with a &Oslash;5.5 bit (opening up the existing &Oslash;4 hole in both channels)</td></tr>
+<tr><td>Screws</td><td>hex keys for M4 and M5 (a short-arm key for the servo block screws), 12 mm spanner for the hex standoffs</td></tr>
+<tr><td>Dowel, snap-ins</td><td>soft mallet or a small vise to press the dowel; fingers or a bench vise with soft jaws for the bearings</td></tr>
+<tr><td>Chain</td><td>8 mm chain breaker</td></tr>
+<tr><td>Printed parts</td><td>flush cutters, hobby knife, 3&nbsp;mm and 6&nbsp;mm drill bits for cleaning bores (hand-turned only)</td></tr>
+</table>
+
+<h2 class="pb">3. Prep</h2>
+<div class="step"><h3><span class="num">P1</span>Print and check the three coupons</h3>
+<p class="small">Parts: P9 &times; 3</p>
+<ul>
+<li>Bearing seats &Oslash; 14.0 / 14.2 / 14.4 (CAD uses 14.2), hook gaps 0.05 / 0.15 / 0.30, roller bores &Oslash; 6.8 / 7.0 / 7.2 (CAD uses 7.0). Press a bearing and an &Oslash;6 rod into each.</li>
+<li><b>Tip:</b> if another size fits better than the CAD value, change the CAD before printing the real parts.</li></ul></div>
+
+<div class="step"><h3><span class="num">P2</span>Cut the shafts, rods and standoffs</h3>
+<p class="small">Parts: B13 (2), B14 (2), B15 (2)</p>
+<ul>
+<li>Flywheel shaft 152 mm, feed shaft 150.5 mm (8 mm REX). Rods 85 mm. Hex standoffs 99.5 mm.</li>
+<li>Tap each rod M4, 8 mm deep, at the <b>-x</b> end (the CAD does this). See open item 4 about the +x end.</li>
+<li><b>Warning:</b> deburr every cut end. A burr on a shaft will stop a bearing seating.</li></ul></div>
+
+<div class="step"><h3><span class="num">P3</span>Cut the e-clip grooves</h3>
+<p class="small">Parts: B12 &times; 4 (to check the groove against)</p>
+<table style="width:auto">
+<tr><th>Shaft</th><th>-x groove (mm from -x end)</th><th>+x groove</th></tr>
+<tr><td>Flywheel, 152 long</td><td>1.4 to 2.1</td><td>150.0 to 150.7</td></tr>
+<tr><td>Feed, 150.5 long</td><td>1.4 to 2.1</td><td>148.5 to 149.2</td></tr>
+</table>
+<ul>
+<li>Cut the -x grooves first, stack the parts dry, then mark and cut the +x grooves. If the stack comes out long, use the 1.3 or 4.2 spare spacer.</li></ul></div>
+
+<div class="step"><h3><span class="num">P4</span>Drill the rear tie-rod hole</h3>
+<p class="small">Parts: B1, B2</p>
+<ul><li>Open the existing &Oslash;4 grid hole to &Oslash;5.5 in both channels: 136 mm from the flywheel axis, on the row 8 mm above the centre line (184 mm from the wheel-end of the channel).</li></ul></div>
+
+<div class="step"><h3><span class="num">P5</span>Print the rest and measure the spacers</h3>
+<ul><li>Print P1 to P8 as listed. Measure each spacer length with calipers and relabel it. Remove all support from the hood bores and hooks.</li></ul></div>
+
+<h2 class="stage pb">Stage A &mdash; -x assembly</h2>
+<p class="small">Builds: plate -x on the 240 channel with the motor and both tie rods.</p>
+<table>
+<tr><th>Part</th><th>Qty</th><th>Part</th><th>Qty</th></tr>
+<tr><td>P3 plate -x</td><td>1</td><td>B5 motor</td><td>1</td></tr>
+<tr><td>B1 channel 240</td><td>1</td><td>B15 hex standoff 99.5</td><td>2</td></tr>
+<tr><td>B16 dowel &Oslash;3&times;6</td><td>1</td><td>H1 M5&times;12</td><td>1 (rear rod, -x end)</td></tr>
+<tr><td>B6 bearing</td><td>1 (feed -x)</td><td>H2 M5&times;10 + washer</td><td>1 (front rod, -x end)</td></tr>
+<tr><td></td><td></td><td>H3 M4&times;8</td><td>4 (motor)</td></tr>
+</table>
+<figure><img src="img/exp-A-minus-x.svg" alt="Exploded view A"><figcaption>Exploded view A (schematic, not to scale).</figcaption></figure>
+
+<div class="step"><h3><span class="num">A1</span>Plate onto the channel</h3>
+<p class="small">Parts: P3, B1, B16 &times;1, B6 &times;1</p>
+<ul>
+<li>Press the dowel into the blind hole on the plate's <b>inner</b> face (the face without pegs). It stands about 2 mm proud.</li>
+<li>Snap the feed bearing into its &Oslash;14.1 seat, <b>flange outside</b>.</li>
+<li>Peg the plate onto the channel web. One peg is tight and clocks the plate; the other three only guide.</li>
+<li><b>Warning:</b> press the dowel in straight; if it goes in crooked it will bind in the hood groove later. Do not use thread-locker here.</li></ul></div>
+
+<div class="step"><h3><span class="num">A2</span>Motor and tie rods</h3>
+<p class="small">Parts: B5, B15 &times;2, H3 &times;4, H1 &times;1, H2 &times;1 + washer</p>
+<ul>
+<li>Pass the motor through the &Oslash;39 hole in the plate so its face lies on the channel web. Bolt it with <b>4 &times; M4&times;8 from the outside of the web</b>. <span class="flag">Loctite 243 on the screw threads; snug, do not force.</span></li>
+<li>Rear standoff: <b>M5&times;12</b> through the channel web and plate into the standoff. Do this <b>before any chain goes on</b>.</li>
+<li>Front standoff: <b>M5&times;10 with a washer</b> through the plate only (head and washer sit on the plate). <span class="flag">Loctite 243 on the thread end of both M5 screws.</span></li>
+<li><b>Tip:</b> check the motor-screw thread depth in the motor face before tightening (open item 3).</li></ul></div>
+
+<h2 class="stage">Stage B &mdash; Hood assembly</h2>
+<p class="small">Builds: the hood with four bearings, the wheel stack on the flywheel shaft, and the two rollers.</p>
+<table>
+<tr><th>Part</th><th>Qty</th><th>Part</th><th>Qty</th></tr>
+<tr><td>P1 hood</td><td>1</td><td>B13 flywheel shaft 152</td><td>1</td></tr>
+<tr><td>B6 bearings A, B, C, D</td><td>4</td><td>P2 roller</td><td>2</td></tr>
+<tr><td>B7 Rhino wheel</td><td>2</td><td>B14 rod</td><td>2</td></tr>
+<tr><td>B8 sonic hub</td><td>1</td><td>H3 M4&times;8</td><td>2 (rollers)</td></tr>
+<tr><td>P7 wheel sleeve</td><td>1</td><td>P8 spacer 1.5</td><td>1</td></tr>
+<tr><td colspan="2"></td><td>wheel-to-hub bolts</td><td>not in design (open item 1)</td></tr>
+</table>
+<figure><img src="img/exp-B-hood.svg" alt="Exploded view B"><figcaption>Exploded view B (schematic, not to scale).</figcaption></figure>
+
+<div class="step"><h3><span class="num">B1</span>Bearings into the hood</h3>
+<p class="small">Parts: P1, B6 &times;4</p>
+<ul>
+<li>Snap bearings A, B, C and D into the hood seats. A and D have their flange <b>on the outside</b> (A toward -x, D toward +x). B and C have the flange <b>toward the lane</b>.</li>
+<li>Do B and C <b>before the wheels go in</b>; they cannot be fitted afterwards.</li>
+<li><b>Warning:</b> push on the flange rim, evenly, until the hooks click. If a seat is tight, check it against the seat coupon rather than forcing it. No glue, no thread-locker.</li></ul></div>
+
+<div class="step"><h3><span class="num">B2</span>Wheel stack</h3>
+<p class="small">Parts: B7 &times;2, B8, P7, P8 (1.5), B13</p>
+<ul>
+<li>Join the two wheels, the hub and the sleeve with the wheel-to-hub bolts (open item 1: the heads are not in the CAD and only 1.5 mm is free to the hood on each side).</li>
+<li>Slide the stack and the 1.5 spacer into the hood from the open side, then thread the 152 mm flywheel shaft through (order in the flywheel stack, items #8 to #14).</li>
+<li><b>Warning:</b> the sleeve's &Oslash;10 nose faces -x and sticks out 1.5 mm past the wheel.</li></ul></div>
+
+<div class="step"><h3><span class="num">B3</span>Rollers</h3>
+<p class="small">Parts: P2 &times;2, B14 &times;2, H3 &times;2</p>
+<ul>
+<li>Hold a roller in the lane. Push its rod in <b>from +x</b> until it seats on the -x wall, then screw it from -x with an M4&times;8 (head in the &Oslash;8.5 counterbore). <span class="flag">Loctite 243 on the screw thread only, not on the printed hood.</span></li>
+<li>Roller A at 66&deg;, roller B at 73&deg;.</li>
+<li><b>Tip:</b> the round rod can turn while you tighten. Hold it with a screw in a +x thread, then remove that screw (open item 4: the CAD taps the -x end only, so either tap both ends or hold the rod another way).</li>
+<li><b>Check:</b> each roller spins freely and moves about 0.5 mm per side along the rod.</li></ul></div>
+
+<h2 class="stage pb">Stage C &mdash; +x assembly</h2>
+<p class="small">Builds: servo, servo block, 192 channel, plate +x, pinion.</p>
+<table>
+<tr><th>Part</th><th>Qty</th><th>Part</th><th>Qty</th></tr>
+<tr><td>B4 servo</td><td>1</td><td>P4 plate +x</td><td>1</td></tr>
+<tr><td>B3 servo block + hub-shaft</td><td>1</td><td>P6 pinion 27T</td><td>1</td></tr>
+<tr><td>B2 channel 192</td><td>1</td><td>B6 bearing (feed +x)</td><td>1</td></tr>
+<tr><td>H3 M4&times;8</td><td colspan="3">11 total: servo tabs 4, block 3, pinion 4</td></tr>
+</table>
+<figure><img src="img/exp-C-plus-x.svg" alt="Exploded view C"><figcaption>Exploded view C (schematic of the order only; positions are not from the CAD).</figcaption></figure>
+
+<div class="step"><h3><span class="num">C1</span>Servo and block on the channel</h3>
+<p class="small">Parts: B4, B3, B2, H3 &times;7</p>
+<ul>
+<li>Servo into the block with <b>4 &times; M4&times;8 through the servo tabs</b>. Hub-shaft onto the servo output.</li>
+<li>Block onto the upper flange of the 192 channel with <b>3 &times; M4&times;8 from inside the U</b>, at 104, 128 and 136 mm along from the flywheel axis. Use the short arm of a hex key from the open side of the channel, or a straight key through the matching hole in the other flange.</li>
+<li><b>Tip:</b> the servo sticks out 32.5 mm past the rail. Check the block thread (assumed M4) before tightening. <span class="flag">No thread-locker on the servo tab screws; on the block screws it is optional.</span></li>
+<li><b>Warning:</b> the kit lists no screws; use the M4&times;8 from the BOM and check the length does not bottom out.</li></ul></div>
+
+<div class="step"><h3><span class="num">C2</span>Plate, pinion, +x feed bearing</h3>
+<p class="small">Parts: P4, P6, B6 &times;1, H3 &times;4</p>
+<ul>
+<li>Peg the +x plate onto the channel.</li>
+<li>Bolt the pinion onto the hub-shaft with <b>4 &times; M4&times;8</b> on the 16 mm square. <span class="flag">No thread-locker (the heads bear on plastic); check them after the first test.</span></li>
+<li>Snap the +x feed bearing into the plate boss, <b>flange outside</b>.</li>
+<li><b>Warning:</b> do not over-tighten the pinion screws: the pinion is only 4 mm thick.</li></ul></div>
+
+<h2 class="stage pb">Stage D &mdash; Join the three assemblies</h2>
+<p class="small">Builds: -x assembly and +x assembly onto the hood, the feed shaft, the backstop and the +x fasteners.</p>
+<table>
+<tr><th>Part</th><th>Qty</th><th>Part</th><th>Qty</th></tr>
+<tr><td>Assemblies A, B, C</td><td>1 each</td><td>B13 feed shaft 150.5</td><td>1</td></tr>
+<tr><td>P8 spacer 4, 4.5</td><td>1 each</td><td>P8 spacers 34, 35.5</td><td>1 each</td></tr>
+<tr><td>B6 flywheel bearings</td><td>2 (-x, +x)</td><td>B9 Gecko wheels</td><td>2</td></tr>
+<tr><td>P5 backstop</td><td>1</td><td>H1 M5&times;12, H2 M5&times;10 + washer</td><td>1 each (+x ends)</td></tr>
+<tr><td>B12 e-clips</td><td>2 (+x ends)</td><td></td><td></td></tr>
+</table>
+<figure><img src="img/exp-D-final.svg" alt="Exploded view final"><figcaption>Exploded view of the final assembly (schematic, not to scale).</figcaption></figure>
+
+<div class="step"><h3><span class="num">D1</span>-x assembly onto the hood, feed shaft, backstop</h3>
+<p class="small">Parts: A, B, P8 spacer 4, B6 &times;1, B13 feed shaft, P8 34 and 35.5, B9 &times;2, P5</p>
+<ul>
+<li>Spacer 4 on the flywheel shaft, then slide assembly A on. The <b>guide pin enters the groove</b> in the hood's -x face.</li>
+<li>Fit the -x flywheel bearing (flywheel stack #6).</li>
+<li>Thread the feed shaft through the -x feed bearing with its spacers and the two Geckos (feed stack #5 to #8).</li>
+<li>Snap in the backstop (P5): two tabs each end into the plate slots. <b>Warning:</b> the channels have to come off before the backstop can be unsnapped.</li></ul></div>
+
+<div class="step"><h3><span class="num">D2</span>+x assembly onto the hood</h3>
+<p class="small">Parts: C, P8 spacer 4.5, B6 &times;1, H1, H2, B12 &times;2</p>
+<ul>
+<li>Spacer 4.5, then slide assembly C on. <b>Turn the hood until the pinion teeth mesh</b> with the ring gear.</li>
+<li>Fit the +x flywheel bearing (stack #18) and the +x feed shaft end into its bearing.</li>
+<li>Both +x tie-rod screws: <b>M5&times;12</b> rear, <b>M5&times;10 + washer</b> front. <span class="flag">Loctite 243 on the thread end; snug.</span></li>
+<li>Fit the +x e-clips on both shafts.</li>
+<li><b>Warning:</b> turn the hood by hand before the screws go in. If it binds, back the plate off and re-seat it.</li></ul></div>
+
+<h2 class="stage pb">Stage E &mdash; -x end and final checks</h2>
+<table>
+<tr><th>Part</th><th>Qty</th><th>Part</th><th>Qty</th></tr>
+<tr><td>P8 spacers 5.6, 9.1, 7.2, 26.1</td><td>1 each</td><td>B11 chain</td><td>56 + 32 links</td></tr>
+<tr><td>B10 sprockets</td><td>4</td><td>B12 e-clips (-x)</td><td>2</td></tr>
+</table>
+<div class="step"><h3><span class="num">E1</span>Spacers, sprockets, chains, e-clips</h3>
+<p class="small">Parts: as above</p>
+<ul>
+<li>Spacer 5.6 on the flywheel shaft and 9.1 on the motor shaft. Then both drive sprockets (hubs toward +x) with the <b>56-link chain</b>.</li>
+<li>Spacer 7.2 (flywheel shaft) and 26.1 (feed shaft). Then both feed sprockets (hubs toward -x) with the <b>32-link chain</b>.</li>
+<li>The -x e-clips on both shafts.</li>
+<li><b>Tip:</b> check the sprocket hub size before ordering spacers (assumed, open item 3). <span class="flag">Lightly lube the chains; wipe any off the printed parts.</span></li>
+<li><b>Warning:</b> the rear tie-rod screw must already be in (Stage A2) or the chain has to come off again.</li></ul></div>
+
+<h2>6. Final checks</h2>
+<table>
+<tr><th style="width:8mm"></th><th>Check</th><th>Pass when</th></tr>
+<tr><td class="cb">&#9744;</td><td><b>Hood travel</b>: turn the hood by hand, -45&deg; to +5&deg;</td><td>nothing catches, guide pin stops at both ends of its groove, pinion meshes at every angle</td></tr>
+<tr><td class="cb">&#9744;</td><td><b>Flywheel</b>: spin the wheels by hand</td><td>spins freely, no rub on the hood, no end float beyond +/-0.3 mm at the +x seat</td></tr>
+<tr><td class="cb">&#9744;</td><td><b>Feed wheel</b>: spin the Geckos by hand</td><td>free, clear of the backstop and the hood</td></tr>
+<tr><td class="cb">&#9744;</td><td><b>Rollers</b>: spin both</td><td>free; slight float along the rod is normal (0.5 mm per side)</td></tr>
+<tr><td class="cb">&#9744;</td><td><b>Chains</b>: both lines</td><td>in line with their sprockets, slight sag only, nothing rubbing</td></tr>
+<tr><td class="cb">&#9744;</td><td><b>Fasteners</b>: all M4 and M5 screws</td><td>snug and no cracking in the printed parts; thread-locker dry on the screws that got it</td></tr>
+<tr><td class="cb">&#9744;</td><td><b>E-clips</b>: all four</td><td>fully seated in their grooves, shafts do not slide more than the spacer clearance</td></tr>
+<tr><td class="cb">&#9744;</td><td><b>Tie rods</b>: both</td><td>plates parallel, no gap at the standoff ends</td></tr>
+<tr><td class="cb">&#9744;</td><td><b>Backstop and plates</b>: press gently by hand</td><td>tabs seated, plates not bowed</td></tr>
+<tr><td class="cb">&#9744;</td><td><b>Alignment</b>: look along both shafts</td><td>shafts parallel, wheel and rollers centred in the hood lane</td></tr>
+<tr><td class="cb">&#9744;</td><td><b>Motor and servo</b>: only after the hood moves freely by hand</td><td>nothing rubs; servo reaches both hood end stops without stalling</td></tr>
+<tr><td class="cb">&#9744;</td><td>If a stack is too tight</td><td>swap in the spares (1.3 for the 1.5, 4.2 for the 4.5)</td></tr>
+</table>
+
+<h2>7. Open items</h2>
+<div class="warn"><b class="t">1. Wheel-to-hub bolts.</b> They have only 1.5 mm to the hood on each side (hooks 0.6 to 0.7 mm) and are not in the CAD. Unless the Rhino wheel face is recessed enough to hide the heads, the stack will not fit. Check the wheel before printing.</div>
+<ol start="2">
+<li><b>Feed wheel and hood angle.</b> The feed wheel only works at hood angles of -10&deg; and above (at -30&deg; and -45&deg; the ball path hits it).</li>
+<li><b>Assumed sizes, measure before printing:</b> hub-shaft face (&Oslash;32, 2.75 thick, 8 proud of the block), block thread (M4), servo and tab shape, Gecko width 15 mm, sprocket hub, motor thread depth.</li>
+<li><b>Roller rod thread.</b> The CAD taps the rod only at its -x end; V4.md step 5 mentions holding it by a +x thread.</li>
+<li><b>Tightening.</b> The design gives no torque values. This booklet says &ldquo;snug&rdquo; on purpose; I did not invent numbers.</li>
+<li><b>Exploded views</b> are schematics drawn from V4.md and the shaft stack tables, not CAD renders. Stage C positions in particular are not read from the model.</li>
+<li><b>Not checked.</b> Written from the CAD and notes, not from a build. No independent geometry review.</li>
+</ol>
+
+</body>
+</html>
+
+
