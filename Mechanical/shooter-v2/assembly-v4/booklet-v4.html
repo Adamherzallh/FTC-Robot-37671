@@ -45,6 +45,8 @@
 
 <div class="note"><b>Orientation.</b> The <b>x axis runs along the flywheel shaft</b>. <b>-x</b> = motor and chain side, <b>+x</b> = servo and ring-gear side. The ball leaves at the wheel end of the channels. Part IDs: <b>P</b> printed, <b>B</b> bought or cut, <b>H</b> screws.</div>
 
+<figure><img src="img/3d-final-a.png" alt="Assembled, -x side" style="max-width:49%"><img src="img/3d-final-b.png" alt="Assembled, +x side" style="max-width:49%"><figcaption>The finished shooter, seen from the -x (motor and chain) side and the +x (servo and ring-gear) side. 3D renders of the CAD model; orange = printed, silver = goBILDA channel, blue = bearings, green = wheels, purple = servo.</figcaption></figure>
+
 <div class="warn"><b class="t">Read first.</b> Nothing in this design has been printed or built yet, and the geometry has had no independent review. Two open items can stop the build: the wheel-to-hub bolt heads do not fit as drawn (section 7, item 1) and several sizes are assumed (item 3). Items marked <span class="flag">yellow</span> are <b>not from the design</b>: they are my recommendations (tools, thread-locker, tightening) and need your OK.</div>
 
 <h2>1. Parts overview</h2>
@@ -178,7 +180,7 @@
 <tr><td>B6 bearing</td><td>1 (feed -x)</td><td>H2 M5&times;10 + washer</td><td>1 (front rod, -x end)</td></tr>
 <tr><td></td><td></td><td>H3 M4&times;8</td><td>4 (motor)</td></tr>
 </table>
-<figure><img src="img/exp-A-minus-x.svg" alt="Exploded view A"><figcaption>Exploded view A (schematic, not to scale).</figcaption></figure>
+<figure><img src="img/3d-exp-A.png" alt="Exploded view A"><figcaption>Exploded view A: 3D render of the CAD model, parts pulled apart along the x axis. Dashed lines show where each part goes.</figcaption></figure>
 
 <div class="step"><h3><span class="num">A1</span>Plate onto the channel</h3>
 <p class="small">Parts: P3, B1, B16 &times;1, B6 &times;1</p>
@@ -207,7 +209,22 @@
 <tr><td>P7 wheel sleeve</td><td>1</td><td>P8 spacer 1.5</td><td>1</td></tr>
 <tr><td colspan="2"></td><td>wheel-to-hub bolts</td><td>not in design (open item 1)</td></tr>
 </table>
-<figure><img src="img/exp-B-hood.svg" alt="Exploded view B"><figcaption>Exploded view B (schematic, not to scale).</figcaption></figure>
+<figure><img src="img/3d-exp-B.png" alt="Exploded view B"><figcaption>Exploded view B: hood, bearings, rollers and wheel stack (3D render of the CAD model). The wheel stack and its flywheel shaft go in from the open side of the hood.</figcaption></figure>
+<figure><img src="img/3d-exp-flywheel.png" alt="Flywheel shaft stack"><figcaption>Flywheel shaft, parts in order from the -x end (numbers = stack numbers in the table below; the two wheels are dropped below so they do not hide the sleeve). The e-clip at the +x end is #19.</figcaption></figure>
+<table class="small">
+<tr><th>#</th><th>Part</th><th>#</th><th>Part</th></tr>
+<tr><td>1</td><td>E-clip (B12)</td><td>11</td><td>Rhino wheel A (B7)</td></tr>
+<tr><td>2</td><td>14T sprocket, feed drive (B10), hub toward -x</td><td>12</td><td>Rhino wheel B (B7)</td></tr>
+<tr><td>3</td><td>Spacer 7.2</td><td>13</td><td>Sonic hub (B8)</td></tr>
+<tr><td>4</td><td>14T sprocket, flywheel drive (B10), hub toward +x</td><td>14</td><td>Spacer 1.5</td></tr>
+<tr><td>5</td><td>Spacer 5.6</td><td>15</td><td>Hood bearing C (flange toward lane)</td></tr>
+<tr><td>6</td><td>Bearing -x side (B6), flange outside</td><td>16</td><td>Hood bearing D (flange outside, +x)</td></tr>
+<tr><td>7</td><td>Spacer 4</td><td>17</td><td>Spacer 4.5</td></tr>
+<tr><td>8</td><td>Hood bearing A (flange outside, -x)</td><td>18</td><td>Bearing +x side (B6), flange outside</td></tr>
+<tr><td>9</td><td>Hood bearing B (flange toward lane)</td><td>19</td><td>E-clip (B12)</td></tr>
+<tr><td>10</td><td>Wheel sleeve (P7), &Oslash;10 nose toward -x</td><td></td><td></td></tr>
+</table>
+<figure style="display:none"></figure>
 
 <div class="step"><h3><span class="num">B1</span>Bearings into the hood</h3>
 <p class="small">Parts: P1, B6 &times;4</p>
@@ -240,7 +257,7 @@
 <tr><td>B2 channel 192</td><td>1</td><td>B6 bearing (feed +x)</td><td>1</td></tr>
 <tr><td>H3 M4&times;8</td><td colspan="3">11 total: servo tabs 4, block 3, pinion 4</td></tr>
 </table>
-<figure><img src="img/exp-C-plus-x.svg" alt="Exploded view C"><figcaption>Exploded view C (schematic of the order only; positions are not from the CAD).</figcaption></figure>
+<figure><img src="img/3d-exp-C.png" alt="Exploded view C"><figcaption>Exploded view C (3D render of the CAD model). The pinion sits behind the plate, on the hub-shaft side facing the hood.</figcaption></figure>
 
 <div class="step"><h3><span class="num">C1</span>Servo and block on the channel</h3>
 <p class="small">Parts: B4, B3, B2, H3 &times;7</p>
@@ -268,7 +285,17 @@
 <tr><td>P5 backstop</td><td>1</td><td>H1 M5&times;12, H2 M5&times;10 + washer</td><td>1 each (+x ends)</td></tr>
 <tr><td>B12 e-clips</td><td>2 (+x ends)</td><td></td><td></td></tr>
 </table>
-<figure><img src="img/exp-D-final.svg" alt="Exploded view final"><figcaption>Exploded view of the final assembly (schematic, not to scale).</figcaption></figure>
+<figure><img src="img/3d-exp-D.png" alt="Exploded view final"><figcaption>Exploded view of the final assembly (3D render of the CAD model): sprockets, spacers, chains and -x e-clips far left, then -x assembly, hood assembly, +x assembly and the +x e-clips.</figcaption></figure>
+<figure><img src="img/3d-exp-feed.png" alt="Feed shaft stack"><figcaption>Feed shaft, parts in order from the -x end (numbers = stack numbers below).</figcaption></figure>
+<table class="small">
+<tr><th>#</th><th>Part</th><th>#</th><th>Part</th></tr>
+<tr><td>1</td><td>E-clip (B12)</td><td>6</td><td>Gecko wheel 1 (B9)</td></tr>
+<tr><td>2</td><td>14T sprocket, feed (B10), hub toward -x</td><td>7</td><td>Gecko wheel 2 (B9)</td></tr>
+<tr><td>3</td><td>Spacer 26.1</td><td>8</td><td>Spacer 35.5</td></tr>
+<tr><td>4</td><td>Feed bearing -x (B6)</td><td>9</td><td>Feed bearing +x (B6)</td></tr>
+<tr><td>5</td><td>Spacer 34</td><td>10</td><td>E-clip (B12)</td></tr>
+</table>
+<figure style="display:none"></figure>
 
 <div class="step"><h3><span class="num">D1</span>-x assembly onto the hood, feed shaft, backstop</h3>
 <p class="small">Parts: A, B, P8 spacer 4, B6 &times;1, B13 feed shaft, P8 34 and 35.5, B9 &times;2, P5</p>
@@ -326,11 +353,12 @@
 <li><b>Assumed sizes, measure before printing:</b> hub-shaft face (&Oslash;32, 2.75 thick, 8 proud of the block), block thread (M4), servo and tab shape, Gecko width 15 mm, sprocket hub, motor thread depth.</li>
 <li><b>Roller rod thread.</b> The CAD taps the rod only at its -x end; V4.md step 5 mentions holding it by a +x thread.</li>
 <li><b>Tightening.</b> The design gives no torque values. This booklet says &ldquo;snug&rdquo; on purpose; I did not invent numbers.</li>
-<li><b>Exploded views</b> are schematics drawn from V4.md and the shaft stack tables, not CAD renders. Stage C positions in particular are not read from the model.</li>
+<li><b>Pictures</b> are renders of the Fusion model (geometry exported from it, parts moved along x for the exploded views). The motor, servo and servo block are simple placeholder shapes in the CAD, and the wheel-to-hub bolts are not modelled.</li>
 <li><b>Not checked.</b> Written from the CAD and notes, not from a build. No independent geometry review.</li>
 </ol>
 
 </body>
 </html>
+
 
 
