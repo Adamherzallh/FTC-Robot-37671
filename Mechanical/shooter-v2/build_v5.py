@@ -131,17 +131,21 @@ G_PH = _phases()
 DRIVER_BOSS = (GEAR_X[1], -79.5)                # Ø9.6 boss into the hood bearing counterbore, on the inner race only
 BOSS_D = 9.6
 SPACERS = _SP_OUT + [(BRG_SIDE_M[1], GEAR_X[0])] + _SP_P   # (-91.5, -86): side bearing to driver
-IDLER_PIN_X = (-88.0, -72.5)                    # Ø8 hardened pin pressed 7.8 into the hood -x wall
+IDLER_PIN_X = (-88.0, -72.5)                    # Ø8 silver-steel pin (unhardened, groove turned), pressed 7.8 in the wall
 IDLER_BRG_X = (-85.0, -81.0)                    # MR148ZZ 8x14x4 in a pocket from the inboard face, 1.0 lip outboard
-IDLER_SHIM_IN, IDLER_SHIM_OUT = (-81.0, SIDE_M[0]), (-86.3, -85.0)
-IDLER_CLIP = (-87.1, -86.3)
+IDLER_SHIM_IN, IDLER_SHIM_OUT = (-81.0, SIDE_M[0]), (-86.1, -85.0)   # outer shim passes the Ø12 lip
+IDLER_CLIP = (-86.8, -86.1)                     # clip just outside the lip; 1.2 of pin past the groove
 UW_SHAFT = (-87.6, 17.4)                        # 8 mm REX, 105 long
 UW_BRG = [(-79.5, -74.5, True), (-74.5, -69.5, False), (5.5, 10.5, True), (10.5, 15.5, False)]  # snap seats as the flywheel
 UW_CLIPS = [(-86.8, -86.0), (15.8, 16.6)]
 UW_TREAD, UW_NOSES = (-68.2, 4.1), [(-69.2, -68.2), (4.1, 5.2)]   # Ø10 noses step over the seat hooks
 UW_LOBE_D = 24.0
 SIDE_TH_M = (-2.0, 86.0)                        # -x wall sector now reaches idler 2 (was 76)
-MOTOR_SLEEVE = (11.0, 20.5, 38.6, 37.8)         # x0, x1, OD, ID: motor back (14.5) into the +x plate Ø39 hole
+# motor rear sleeve: collar on the motor body, end ring, spigot into the +x plate Ø39 hole, slot for the leads
+SLEEVE_COLLAR = (4.0, 14.5, 41.0, 37.95)        # 10.5 on the motor, 1.5 wall, 0.25 diametral clearance
+SLEEVE_END = (14.5, PLATE_PX[0], 41.0, 30.0)
+SLEEVE_SPIGOT = (PLATE_PX[0], PLATE_PX[1], 38.8, 30.0)
+SLEEVE_SLOT = (MOTOR_A + 12.0, MOTOR_A + 30.0, -6.0, 6.0)   # along, offset: lead exit, lines up with the plate notch
 
 # guide stop: same place, Ø4 x 14 hardened dowel across the wider gap
 PIN_D = 4.0
@@ -278,16 +282,29 @@ def build_upper_v5(comp):
         ig = gear_body(comp, n, 12.0, f'Gear {GN[n]}T m1 {n} (PA12-CF/POM)')
         cut(comp, ig, *IDLER_BRG_X, lambda s: circle(s, cy, cz, 14.0))
         ring_body(comp, *IDLER_BRG_X, 14.0, 8.0, f'Bearing MR148ZZ 8x14x4 {n}', cy, cz)
-        ring_body(comp, *IDLER_PIN_X, 8.0, None, f'Pin Ø8x{IDLER_PIN_X[1] - IDLER_PIN_X[0]:g} hardened {n}', cy, cz)
+        ring_body(comp, *IDLER_PIN_X, 8.0, None, f'Pin Ø8x{IDLER_PIN_X[1] - IDLER_PIN_X[0]:g} silver steel, grooved {n}',
+                  cy, cz)
         ring_body(comp, *IDLER_SHIM_IN, 10.0, 8.0, f'Shim Ø10x0.7 {n} (steel)', cy, cz)
-        ring_body(comp, *IDLER_SHIM_OUT, 10.0, 8.0, f'Shim Ø10x1.3 {n} (steel)', cy, cz)
+        ring_body(comp, *IDLER_SHIM_OUT, 10.0, 8.0,
+                  f'Shim Ø10x{IDLER_SHIM_OUT[1] - IDLER_SHIM_OUT[0]:.1f} {n} (steel)', cy, cz)
         ring_body(comp, *IDLER_CLIP, 13.0, 8.0, f'E-clip Ø8 pin {n}', cy, cz)
 
 
 def build_drive_v5():
     build_drive_v4()
-    x0, x1, od, idd = MOTOR_SLEEVE
-    ring_body(occ_by_name('Motor 5203-2402-0001').component, x0, x1, od, idd, 'Motor rear sleeve (printed), seats in the +x plate', *MOTOR_C)
+    comp = occ_by_name('Motor 5203-2402-0001').component
+    my, mz = MOTOR_C
+    b = ring_body(comp, *SLEEVE_COLLAR, 'Motor rear sleeve (printed), spigot in the +x plate', my, mz)
+    for x0, x1, od, idd in (SLEEVE_END, SLEEVE_SPIGOT):
+        add_ring(comp, b, x0, x1, od, idd, my, mz)
+    a0, a1, o0, o1 = SLEEVE_SLOT
+    cut(comp, b, SLEEVE_COLLAR[0], SLEEVE_SPIGOT[1], lambda s: poly(s, [at(a0, o0), at(a1, o0), at(a1, o1), at(a0, o1)]))
+    expect_x(b, SLEEVE_COLLAR[0], SLEEVE_SPIGOT[1])
+
+
+def build_coupons_v5():
+    build_coupons_v4()
+    occ_by_name('Test Coupons').component.bRepBodies.itemByName('Coupon roller bores (printed)').deleteMe()
 
 
 def build_tie_v5():
@@ -298,7 +315,7 @@ def build_tie_v5():
 
 BUILD_ORDER_V5 = ['build_frame_v4', 'build_plates_v4', 'build_flywheel_v5', 'build_feed_wheel_v4', 'build_drive_v5',
                   'build_hood_v5', 'build_pinion_v4', 'build_servo_v4', 'build_block_v4', 'build_backstop_v4',
-                  'build_tie_v5', 'build_screws_v4', 'build_coupons_v4']
+                  'build_tie_v5', 'build_screws_v4', 'build_coupons_v5']
 
 
 def build_all_v5():
@@ -442,3 +459,42 @@ def check_all_v5():
     mesh_v5()
     mesh_v4()
     ball_v5()
+
+
+# ---------------- export (print-v5; never writes into print-v4) ----------------
+PRINTS_V5 = [('Hood', 'Hood (printed)', 'hood.stl'),
+             ('Hood', 'Upper wheel', 'upper-wheel-hub.stl'),
+             ('Hood', 'Gear 44T', 'gear-44T-m1-idler-1.stl'), ('Hood', 'Gear 40T', 'gear-40T-m1-idler-2.stl'),
+             ('Hood', 'Gear 16T', 'gear-16T-m1-wheel.stl'), ('Flywheel', 'Gear 96T', 'gear-96T-m1-driver.stl'),
+             ('Motor 5203-2402-0001', 'Motor rear sleeve', 'motor-rear-sleeve.stl'),
+             ('Side Plates', 'Side plate -x', 'side-plate-minus-x.stl'), ('Side Plates', 'Side plate +x', 'side-plate-plus-x.stl'),
+             ('Feed Backstop', 'Feed backstop (printed)', 'feed-backstop.stl'),
+             ('Servo Pinion', PINION_NAME, 'servo-pinion-27T-m2.stl'), ('Flywheel', 'Wheel sleeve (printed)', 'wheel-sleeve.stl'),
+             ('Test Coupons', 'Coupon bearing seats (printed)', 'coupon-bearing-seats.stl'),
+             ('Test Coupons', 'Coupon hook gaps (printed)', 'coupon-hook-gaps.stl'),
+             ('Test Coupons', 'Spacer 1.3 mm spare (printed)', 'spacer-1p3mm-spare.stl'),
+             ('Test Coupons', 'Spacer 4.2 mm spare (printed)', 'spacer-4p2mm-spare.stl')]
+
+
+def export_v5(folder=V5_DIR + r'\print-v5'):
+    """STLs (not yet laid flat). Every body is looked up first, so a missing one stops before any file is written."""
+    guard()
+    import os
+    jobs = []
+    for comp_name, prefix, fn in PRINTS_V5:
+        hits = [b for b in occ_by_name(comp_name).component.bRepBodies if b.name.startswith(prefix)]
+        if len(hits) != 1:
+            raise RuntimeError(f'{comp_name}/{prefix}: {len(hits)} bodies')
+        jobs.append((hits[0], fn))
+    for comp_name in ('Flywheel', 'Motor Rotor', 'Feed Wheel'):
+        for b in occ_by_name(comp_name).component.bRepBodies:
+            if b.name.startswith('Spacer'):
+                jobs.append((b, f'spacer-{b.name.split()[1].replace(".", "p")}mm.stl'))
+    os.makedirs(folder, exist_ok=True)
+    em = design.exportManager
+    for b, fn in jobs:
+        o = em.createSTLExportOptions(b, os.path.join(folder, fn))
+        o.meshRefinement = adsk.fusion.MeshRefinementSettings.MeshRefinementHigh
+        o.isBinaryFormat = True
+        em.execute(o)
+        print(fn)
