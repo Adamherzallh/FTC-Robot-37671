@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shooter power sim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering calculator for the team's mechanical lead
+   IDEA a bench tachometer strip chart: wheel speed traced through a burst of shots
+   PICTURE live speed trace of both wheels (% of set speed) with shot marks, readouts above it
+   COLOUR aluminium ground, black ink, orange pointer for the upper wheel; night graphite
+   TYPE Geist 700 + Geist
+   LAYOUT laptop: controls left, readouts + chart right (sticky); phone: title, readouts, chart, controls */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1d1f22);--ink:light-dark(#0d0e10,#e9eaec);--mute:light-dark(#5b5f66,#9aa0a8);--rule:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--fly:light-dark(#0d0e10,#e9eaec);--bad:light-dark(#c4161c,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:700;text-wrap:balance}
+.sub{color:var(--mute);margin:0;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;margin-top:22px;align-items:start}
+.out{position:sticky;top:12px;order:2;max-height:calc(100vh - 24px);overflow-y:auto}
+.ctl{order:1}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.out{position:static;order:1;max-height:none;overflow:visible}.ctl{order:2}}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.rd{background:var(--panel);padding:12px 14px}
+.rd b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rd span{font-size:13px;color:var(--mute)}
+.rd.u b{color:var(--acc)}
+.rd.warn b{color:var(--bad)}
+@media(min-width:560px){.reads{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fig{position:relative;height:clamp(260px,38vw,380px);margin-top:14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Geist,system-ui,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:8px}
+.key i{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px}
+.msg{margin:10px 0 0;font-size:14px}
+.msg p{margin:4px 0}
+.msg .w{color:var(--bad)}
+fieldset{border:0;border-top:1px solid var(--rule);margin:0;padding:12px 0 6px}
+fieldset:first-of-type{border-top:0;padding-top:0}
+legend{font-weight:700;padding:0;margin-bottom:6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 5.6em;gap:4px 10px;align-items:center;margin:8px 0}
+.row label{font-size:14px}
+.row input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--acc);margin:0}
+.row input[type=number],select{font:16px Geist,system-ui,sans-serif;width:100%;padding:6px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);text-align:right;min-height:40px}
+select{text-align:left}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button{font:500 14px Geist,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mute)}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.sums{font-size:14px;line-height:1.7}
+.sums code{font-family:inherit;background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+<h1>Shooter power sim</h1>
+<p class="sub">Shooter v4, upper-wheel topspin plan: how much speed each wheel loses per shot, what the ball gets, and how fast the motors recover. Model: one pinch between the flywheel and the upper wheel; the ball slips until it rolls on both.</p>
+
+<div class="grid">
+<section class="out" aria-live="polite">
+  <div class="reads" id="reads"></div>
+  <div class="panel" style="margin-top:14px">
+    <div class="fig" id="fig"><svg id="s" role="img" aria-label="Wheel speed through the burst"></svg></div>
+    <div class="key"><span><i style="background:var(--acc)"></i>Upper wheel</span><span><i style="background:var(--fly)"></i>Flywheel</span><span style="color:var(--mute)">Vertical marks: shots</span></div>
+    <div class="scroll" style="margin-top:10px"><table id="shots"></table></div>
+    <div class="msg" id="msg"></div>
+  </div>
+</section>
+
+<section class="ctl panel">
+  <div class="btns" id="presets">
+    <button data-p="top">Topspin plan</button>
+    <button data-p="zero">Zero spin</button>
+    <button data-p="light">No steel disc</button>
+    <button id="reset">Reset</button>
+    <button id="copy">Copy summary</button>
+  </div>
+  <form id="f" onsubmit="return false"></form>
+  <p class="note">Starting values are assumptions, not measurements: ball mass 20 g, flywheel inertia 2.0e-4 kg·m², motor stall 0.144 N·m and free speed 5400 rpm (retailer listing and goBILDA's tested 5202 figure). Measure and type in your own.</p>
+</section>
+</div>
+
+<details>
+<summary>Worked numbers for shot 1</summary>
+<div class="sums" id="sums"></div>
+</details>
+</div></div>
+
+<script>
+{
+const R_B = 0.0711 / 2, R_F = 0.048, RHO_PLA = 1240, RHO_ST = 7850;
+const F = [
+  ['Shot', [
+    ['V', 'Target exit speed', 'm/s', 3, 12, 0.1, 6.5],
+    ['k', 'Upper rim / flywheel rim (k)', '', 0.25, 2.5, 0.05, 1.5],
+    ['m', 'Ball mass', 'g', 5, 80, 1, 20],
+    ['shell', 'Ball type', 'sel', [['h', 'Hollow shell'], ['s', 'Solid foam']], 'h'],
+    ['v0', 'Feed speed into the pinch', 'm/s', 0, 4, 0.1, 1.5],
+    ['n', 'Shots in the burst', '', 1, 6, 1, 3],
+    ['dt', 'Time between shots', 's', 0.1, 1.5, 0.05, 0.5],
+    ['loss', 'Extra contact losses (ball squash)', '%', 0, 80, 1, 20],
+  ]],
+  ['Upper wheel', [
+    ['D', 'Diameter', 'mm', 32, 96, 1, 48],
+    ['w', 'Printed width (solid PLA)', 'mm', 5, 40, 1, 20],
+    ['st', 'Steel disc thickness, same Ø', 'mm', 0, 25, 1, 10],
+    ['ru', 'Motor : wheel ratio', '', 0.5, 3, 0.05, 1],
+    ['eu', 'Chain efficiency (2 stages)', '%', 80, 100, 1, 95],
+  ]],
+  ['Flywheel', [
+    ['If', 'Inertia (2× Rhino + hub)', 'e-4 kg·m²', 0.5, 10, 0.1, 2.0],
+    ['rf', 'Motor : wheel ratio', '', 0.5, 3, 0.05, 1],
+    ['ef', 'Chain efficiency', '%', 80, 100, 1, 97],
+  ]],
+  ['Motors (5203, 1:1)', [
+    ['nf', 'Free speed', 'rpm', 3000, 6500, 50, 5400],
+    ['ts', 'Stall torque', 'N·m', 0.05, 0.3, 0.001, 0.144],
+    ['td', 'Drag per wheel (bearings, chain)', 'N·m', 0, 0.03, 0.001, 0.005],
+  ]],
+];
+const DEF = {}; F.forEach(g => g[1].forEach(r => DEF[r[0]] = r[2] === 'sel' ? r[4] : r[6]));
+const PRE = {top: {k: 1.5, st: 10}, zero: {k: 1, st: 10}, light: {k: 1.5, st: 0}};
+let S = {...DEF};
+try {
+  const o = JSON.parse(localStorage.getItem('shooterPowerSim') || '{}');
+  if (o && typeof o === 'object') F.forEach(g => g[1].forEach(r => {
+    const id = r[0], x = o[id];
+    if (r[2] === 'sel') { if (r[3].some(q => q[0] === x)) S[id] = x; }
+    else if (typeof x === 'number' && Number.isFinite(x) && x >= r[3] && x <= r[4]) S[id] = x;
+  }));
+} catch (e) {}
+
+const f = document.getElementById('f');
+f.innerHTML = F.map(([g, rows]) => `<fieldset><legend>${g}</legend>${rows.map(r => {
+  const [id, lab, u] = r;
+  if (u === 'sel') return `<div class="row"><label for="i_${id}">${lab}</label><select id="i_${id}" data-k="${id}" style="grid-column:1/-1">${r[3].map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select></div>`;
+  const [, , , mn, mx, st] = r;
+  return `<div class="row"><label for="n_${id}">${lab}${u ? ' (' + u + ')' : ''}</label><input type="number" id="n_${id}" data-k="${id}" min="${mn}" max="${mx}" step="${st}"><input type="range" id="r_${id}" data-k="${id}" min="${mn}" max="${mx}" step="${st}" aria-label="${lab}"></div>`;
+}).join('')}</fieldset>`).join('');
+
+function syncInputs() {
+  for (const el of f.querySelectorAll('[data-k]')) el.value = S[el.dataset.k];
+}
+f.addEventListener('input', e => {
+  const el = e.target, k = el.dataset.k; if (!k) return;
+  if (el.tagName === 'SELECT') S[k] = el.value;
+  else {
+    let x = parseFloat(el.value); if (!Number.isFinite(x)) return;
+    x = Math.min(+el.max, Math.max(+el.min, x)); if (k === 'n') x = Math.round(x);
+    S[k] = x;
+  }
+  for (const o of f.querySelectorAll(`[data-k="${k}"]`)) if (o !== el) o.value = S[k];
+  run();
+});
+f.addEventListener('change', syncInputs);
+
+const rpm = w => w * 60 / (2 * Math.PI), rad = n => n * 2 * Math.PI / 60;
+const fmt = (x, d = 0) => Number.isFinite(x) ? x.toLocaleString('en-US', {maximumFractionDigits: d, minimumFractionDigits: d}) : '—';
+
+function model() {
+  const p = S, m = p.m / 1000, Ib = (p.shell === 's' ? 0.4 : 2 / 3) * m * R_B ** 2;
+  const rU = p.D / 2000;
+  const mP = RHO_PLA * Math.PI * rU ** 2 * p.w / 1000, mS = RHO_ST * Math.PI * rU ** 2 * p.st / 1000;
+  const Iu = Math.max(0.5 * (mP + mS) * rU ** 2, 1e-6), If = p.If * 1e-4;
+  const v = 2 * p.V / (1 + p.k), u = p.k * v;                   // rim speeds for the target (no-slip end state)
+  const wf0 = v / R_F, wu0 = u / rU;
+  const wFree = rad(p.nf);
+  const wheels = {
+    u: {I: Iu, r: rU, w0: wu0, ratio: p.ru, eff: p.eu / 100},
+    f: {I: If, r: R_F, w0: wf0, ratio: p.rf, eff: p.ef / 100},
+  };
+  const torque = (wh, w) => Math.max(0, p.ts * (1 - w * wh.ratio / wFree)) * wh.ratio * wh.eff - p.td;   // net torque at the wheel, full power
+  const after = (wh, w, E) => Math.sqrt(Math.max(0, w ** 2 - 2 * E / wh.I));
+  // one pinch, solved to convergence: the ball leaves rolling on the post-dip rims;
+  // each wheel gives J x its mean rim speed during the slip, x (1 + extra losses)
+  function shot(wf, wu) {
+    let wf1 = wf, wu1 = wu, r = null;
+    const kL = 1 + p.loss / 100;
+    for (let i = 0; i < 40; i++) {
+      const ve = wf1 * R_F, ue = wu1 * rU;
+      const V = (ve + ue) / 2, om = (ue - ve) / (2 * R_B);    // om > 0: topspin
+      const Jl = m * Math.max(0, V - p.v0), Js = Ib * om / R_B, Ju = (Jl + Js) / 2, Jf = (Jl - Js) / 2;
+      const Eu = Math.max(0, Ju * (wu + wu1) / 2 * rU * kL), Ef = Math.max(0, Jf * (wf + wf1) / 2 * R_F * kL);
+      r = {V, om, Ju, Jf, Eu, Ef, KE: 0.5 * m * V ** 2 + 0.5 * Ib * om ** 2 - 0.5 * m * p.v0 ** 2};
+      wf1 = after(wheels.f, wf, Ef); wu1 = after(wheels.u, wu, Eu);
+    }
+    return {...r, wf2: wf1, wu2: wu1};
+  }
+  // spin-up time 0 -> 98 % of set speed
+  function spinUp(wh) {
+    let w = 0, t = 0; const h = 0.0005;
+    while (w < 0.98 * wh.w0 && t < 10) { w += torque(wh, w) / wh.I * h; t += h; if (torque(wh, w) <= 0) return Infinity; }
+    return t;
+  }
+  // burst: full power below set speed, hold at set speed (ideal velocity loop)
+  const h = 0.0005, T = 0.05 + (p.n - 1) * p.dt + Math.max(0.25, p.dt), trace = [], shots = [];
+  let wf = wf0, wu = wu0, next = 0.05, k = 0;
+  for (let t = 0; t <= T + 1e-9; t += h) {
+    while (k < p.n && t >= next - 1e-9) {
+      const b = shot(wf, wu), wf2 = b.wf2, wu2 = b.wu2;
+      shots.push({t, ...b, wf, wu, dipF: wf > 0 ? 1 - wf2 / wf : 0, dipU: wu > 0 ? 1 - wu2 / wu : 0, recF: null, recU: null});
+      trace.push([t, wu / wu0, wf / wf0]);
+      wf = wf2; wu = wu2; k++; next += p.dt;
+    }
+    for (const [key, wh] of [['u', wheels.u], ['f', wheels.f]]) {
+      let w = key === 'u' ? wu : wf;
+      if (w < wh.w0) { w = Math.min(wh.w0, w + torque(wh, w) / wh.I * h); }
+      const last = shots[shots.length - 1];
+      if (last && w >= 0.995 * wh.w0 && last['rec' + key.toUpperCase()] === null) last['rec' + key.toUpperCase()] = t - last.t;
+      if (key === 'u') wu = w; else wf = w;
+    }
+    trace.push([t, wu / wu0, wf / wf0]);
+  }
+  return {p, m, Ib, Iu, If, mP, mS, v, u, wf0, wu0, wheels, shots, trace, T, torque, wFree,
+    supF: spinUp(wheels.f), supU: spinUp(wheels.u)};
+}
+
+const fig = document.getElementById('fig'), svg = document.getElementById('s');
+let M = null;
+function draw() {
+  if (!M) return;
+  const W = svg.clientWidth, H = svg.clientHeight, narrow = W < 520;
+  const L = narrow ? 44 : 48, Rm = narrow ? 18 : 20, Tp = 14, B = 28;
+  const lo = Math.min(...M.trace.map(r => Math.min(r[1], r[2])));
+  const yMin = Math.max(0, Math.floor((lo - 0.02) * 50) / 50), yMax = 1.02;
+  const X = t => L + t / M.T * (W - L - Rm), Y = v => Tp + (yMax - v) / (yMax - yMin) * (H - Tp - B);
+  const step = (yMax - yMin) > 0.3 ? 0.1 : (yMax - yMin) > 0.12 ? 0.05 : 0.02;
+  let g = '';
+  for (let v = Math.ceil(yMin / step) * step; v <= 1.0001; v += step) {
+    g += `<line x1="${L}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)" ${Math.abs(v - 1) < 1e-6 ? 'stroke-width="1.5"' : ''}/>`;
+    g += `<text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${Math.round(v * 100)}%</text>`;
+  }
+  const maxLab = Math.max(2, Math.floor((W - L - Rm) / 58));
+  let tStep = 0.1;
+  for (const s of [0.1, 0.2, 0.5, 1, 2, 5]) { tStep = s; if (M.T / s <= maxLab) break; }
+  for (let i = 0; i * tStep <= M.T + 1e-9; i++)
+    g += `<text x="${X(i * tStep)}" y="${H - 8}" text-anchor="middle">${fmt(i * tStep, 1)} s</text>`;
+  for (const s of M.shots) g += `<line x1="${X(s.t)}" x2="${X(s.t)}" y1="${Tp}" y2="${H - B}" stroke="var(--mute)" stroke-dasharray="3 4"/>`;
+  const path = i => 'M' + M.trace.filter((r, j) => j % 2 === 0 || j === M.trace.length - 1).map(r => `${X(r[0]).toFixed(1)},${Y(r[i]).toFixed(1)}`).join('L');
+  g += `<path d="${path(2)}" fill="none" stroke="var(--fly)" stroke-width="1.6"/>`;
+  g += `<path d="${path(1)}" fill="none" stroke="var(--acc)" stroke-width="2.6"/>`;
+  svg.innerHTML = g;
+}
+const ro = new ResizeObserver(draw); ro.observe(fig);
+
+function run() {
+  M = model();
+  if (!M.shots.length) return;
+  try { localStorage.setItem('shooterPowerSim', JSON.stringify(S)); } catch (e) {}
+  const s1 = M.shots[0], sN = M.shots[M.shots.length - 1], p = M.p;
+  const spin = rpm(s1.om), dir = Math.abs(spin) < 30 ? 'no spin' : spin > 0 ? 'topspin' : 'backspin';
+  const rec = (x, i = 0) => x !== null ? fmt(x * 1000) + ' ms' : i === M.shots.length - 1 ? 'not in window' : '> gap';
+  const reads = [
+    ['u' + (s1.dipU > 0.08 ? ' warn' : ''), fmt(s1.dipU * 100, 1) + '%', 'Upper wheel dip per shot'],
+    [(s1.dipF > 0.08 ? 'warn' : ''), fmt(s1.dipF * 100, 1) + '%', 'Flywheel dip per shot'],
+    ['', fmt(s1.V, 2) + ' m/s', `Exit speed, shot 1 (set ${fmt(p.V, 1)})`],
+    ['', fmt(Math.abs(spin)) + ' rpm', 'Ball spin, ' + dir],
+    ['', fmt(s1.Eu + s1.Ef, 2) + ' J', `Energy per shot (ball gets ${fmt(s1.KE, 2)})`],
+    ['', rec(s1.recU), 'Upper wheel recovery'],
+  ];
+  document.getElementById('reads').innerHTML = reads.map(r => `<div class="rd ${r[0]}"><b>${r[1]}</b><span>${r[2]}</span></div>`).join('');
+  document.getElementById('shots').innerHTML = `<thead><tr><th>Shot</th><th>Exit m/s</th><th>Spin rpm</th><th>Upper dip</th><th>Fly dip</th><th>Upper back</th><th>Fly back</th></tr></thead><tbody>` +
+    M.shots.map((s, i) => `<tr><td>${i + 1}</td><td>${fmt(s.V, 2)}</td><td>${fmt(rpm(s.om))}</td><td>${fmt(s.dipU * 100, 1)}%</td><td>${fmt(s.dipF * 100, 1)}%</td><td>${rec(s.recU, i)}</td><td>${rec(s.recF, i)}</td></tr>`).join('') + '</tbody>';
+  const nU = rpm(M.wu0) * p.ru, nF = rpm(M.wf0) * p.rf, msgs = [];
+  msgs.push(`<p>Set speeds: upper wheel <b>${fmt(rpm(M.wu0))} rpm</b> (motor at ${fmt(nU / p.nf * 100)}% of free speed), flywheel <b>${fmt(rpm(M.wf0))} rpm</b> (${fmt(nF / p.nf * 100)}%). Spin-up to 98%: ${fmt(M.supU, 2)} s and ${fmt(M.supF, 2)} s.</p>`);
+  if (nU > 0.85 * p.nf || nF > 0.85 * p.nf) msgs.push(`<p class="w">A motor runs above 85% of its free speed: little torque left to recover. Change that wheel's ratio or diameter.</p>`);
+  if (!Number.isFinite(M.supU) || !Number.isFinite(M.supF)) msgs.push(`<p class="w">A wheel never reaches its set speed: drag beats the motor torque there.</p>`);
+  if (s1.V < p.V * 0.97) msgs.push(`<p class="w">Every shot leaves ${fmt((1 - s1.V / p.V) * 100, 1)}% under the set speed: the wheels slow during the pinch itself. Add inertia (steel disc, heavier flywheel), or raise the set speed to make up for it.</p>`);
+  if (sN.V < s1.V * 0.98) msgs.push(`<p class="w">The last shot is ${fmt((1 - sN.V / s1.V) * 100, 1)}% slower than the first: the wheels don't recover between shots. Allow more time or gear the motors for more torque.</p>`);
+  if (Math.min(s1.Ju, s1.Jf) < 0) msgs.push(`<p class="w">At this k one wheel is pushed by the ball (negative impulse); the model is outside its range.</p>`);
+  document.getElementById('msg').innerHTML = msgs.join('');
+  const pk = (s1.Eu + s1.Ef) / 0.003;
+  document.getElementById('sums').innerHTML = [
+    `Rim speeds for the set exit speed: <code>v = 2V/(1+k) = 2×${fmt(p.V, 2)}/${fmt(1 + p.k, 2)} = ${fmt(M.v, 2)} m/s</code>, <code>u = k·v = ${fmt(M.u, 2)} m/s</code>.`,
+    `Ball after the pinch (rolls on both): <code>V = (v+u)/2</code>, spin <code>ω = (u−v)/d</code>, using the rim speeds left after the dip (solved to convergence). Shot 1: V = ${fmt(s1.V, 2)} m/s, ω = ${fmt(s1.om, 1)} rad/s (${fmt(rpm(s1.om))} rpm, + is topspin).`,
+    `Ball inertia: <code>I = ${p.shell === 's' ? '2/5' : '2/3'}·m·r² = ${s1 && M.Ib.toExponential(2)} kg·m²</code>.`,
+    `Impulses: <code>J_u = (m(V−v₀) + Iω/r)/2 = ${fmt(s1.Ju * 1000, 1)} mN·s</code>, <code>J_f = (m(V−v₀) − Iω/r)/2 = ${fmt(s1.Jf * 1000, 1)} mN·s</code>.`,
+    `Energy taken from each wheel <code>E = J × mean rim speed during the dip × (1 + losses)</code>: upper ${fmt(s1.Eu, 3)} J, flywheel ${fmt(s1.Ef, 3)} J. The ball gains ${fmt(s1.KE, 3)} J; the rest is slip (about <code>½m(V−v₀)² + ½Iω²</code>, equal to the ball's gain when the feed speed is 0) plus the squash percentage.`,
+    `Upper wheel inertia: PLA ${fmt(M.mP * 1000)} g + steel ${fmt(M.mS * 1000)} g, <code>I = ½·m·r² = ${M.Iu.toExponential(2)} kg·m²</code>; stored at set speed <code>½Iω² = ${fmt(0.5 * M.Iu * M.wu0 ** 2, 2)} J</code>. Flywheel stores ${fmt(0.5 * M.If * M.wf0 ** 2, 2)} J.`,
+    `Speed after the shot: <code>ω₁ = √(ω₀² − 2E/I)</code>, so the dip is ${fmt(s1.dipU * 100, 1)}% (upper) and ${fmt(s1.dipF * 100, 1)}% (flywheel).`,
+    `Power during a pinch of about 3 ms (assumed): ${fmt(pk)} W total (${fmt(s1.Eu / 0.003)} W upper, ${fmt(s1.Ef / 0.003)} W flywheel), against about ${fmt(p.ts * M.wFree / 4)} W peak per motor. The shot comes from stored energy; the motors only refill it.`,
+    `Recovery assumes full power below set speed (ideal velocity loop): motor torque <code>τ = τ_stall(1 − n/n_free)</code> × ratio × chain efficiency, minus drag. Not modelled: motor rotor and sprocket inertia, battery sag, the liner stretch before the pinch.`,
+  ].map(x => `<p>${x}</p>`).join('');
+  draw();
+}
+
+document.getElementById('presets').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p) { S = {...S, ...PRE[b.dataset.p]}; }
+  else if (b.id === 'reset') { S = {...DEF}; }
+  else if (b.id === 'copy') {
+    if (!M || !M.shots.length) return;
+    const s1 = M.shots[0];
+    const done = t => { b.textContent = t; setTimeout(() => b.textContent = 'Copy summary', 1500); };
+    const txt = `Shooter power sim: V ${S.V} m/s, k ${S.k}, ball ${S.m} g, upper Ø${S.D} (+${S.st} mm steel), flywheel I ${S.If}e-4\n` +
+      `Upper ${fmt(rpm(M.wu0))} rpm, flywheel ${fmt(rpm(M.wf0))} rpm; dip ${fmt(s1.dipU * 100, 1)}% / ${fmt(s1.dipF * 100, 1)}%; exit ${fmt(s1.V, 2)} m/s; spin ${fmt(rpm(s1.om))} rpm; energy ${fmt(s1.Eu + s1.Ef, 2)} J/shot`;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => done('Copied'), () => done('Copy blocked'));
+    else done('Copy blocked');
+    return;
+  }
+  syncInputs(); run();
+});
+
+syncInputs(); run();
+}
+</script>
+</body>
+</html>
