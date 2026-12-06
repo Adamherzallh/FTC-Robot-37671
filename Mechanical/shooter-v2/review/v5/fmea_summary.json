@@ -4,15 +4,15 @@
   "n_flagged": 17,
   "top5": [
     {
-      "item": "Printed m1 gear teeth (16T, 44T, 40T; b 5 mm)",
-      "failure_mode": "Tooth bending fatigue or fracture",
-      "RPN": 512,
-      "AP": "H"
-    },
-    {
       "item": "Upper wheel and shaft imbalance",
       "failure_mode": "Vibration shakes hood, loosens seats, noise",
       "RPN": 392,
+      "AP": "H"
+    },
+    {
+      "item": "Printed m1 gear teeth (16T, 44T, 40T; b 5 mm)",
+      "failure_mode": "Tooth bending fatigue or fracture",
+      "RPN": 384,
       "AP": "H"
     },
     {

@@ -1,3 +1,5 @@
+# Review cross-checks. Gear margins here use the cut-gear Barth factor and no idler derating;
+# calc_v5.py section 9 (static, cut and cast Barth, idlers x0.7) supersedes them.
 import math
 exec(open('calc_v5.py').read().split('print("K =')[0])
 Rf=0.048
@@ -7,7 +9,7 @@ den=8e-3+Iw*6*0.048/Jf
 frac=12e-3/den
 print("Fg/Ft dynamic",round(frac,3),"static 1.5; Iw/Jf share", Iw*6*0.048/Jf)
 def vf(n): return n*math.pi/30*Rf
-for lab,F in (("N30 mu.5 cap",15*frac),("N60 mu.7 cap",42*frac),("Ft 25.1 (no slip)",25.1*frac)):
+for lab,F in (("N30 mu.5 cap",15*frac),("N60 mu.7 cap",42*frac),("Ft 33.9 (no slip, above the mu*N cap)",33.9*frac)):
     for n in (1326,2455,3295,4500):
         v=vf(n)
         out=[]
