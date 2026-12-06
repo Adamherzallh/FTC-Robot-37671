@@ -1,0 +1,104 @@
+K = 1.5 ratio 6.0
+
+1) SPEEDS  (v_f = flywheel rim; upper rim = 1.5 v_f; upper rpm = 6 x)
+fly rpm | upper rpm | v_f m/s | upper rim m/s | idler1 rpm | idler2 rpm | 16T pitch-line m/s
+  1000 |    6000 |   5.03 |   7.54 |    2182 |    2400 |   5.03
+  1400 |    8400 |   7.04 |  10.56 |    3055 |    3360 |   7.04
+  2455 |   14730 |  12.34 |  18.51 |    5356 |    5892 |  12.34
+  3300 |   19800 |  16.59 |  24.88 |    7200 |    7920 |  16.59
+  4000 |   24000 |  20.11 |  30.16 |    8727 |    9600 |  20.11
+  4500 |   27000 |  22.62 |  33.93 |    9818 |   10800 |  22.62
+  5400 |   32400 |  27.14 |  40.72 |   11782 |   12960 |  27.14
+  6000 |   36000 |  30.16 |  45.24 |   13091 |   14400 |  30.16
+pitch-line speed on every mesh = flywheel rim speed (96T pitch dia = 96 = wheel dia 96)
+expected exit V 5.2-7.0 m/s (README). v2 table 2455-3316 rpm was single-wheel k=0.42 (stale).
+  pinch model V=1.05 x v_f: V 5.2 -> v_f 4.95 m/s = 985 rpm fly, 5911 rpm upper
+  pinch model V=1.05 x v_f: V 7.0 -> v_f 6.67 m/s = 1326 rpm fly, 7958 rpm upper
+
+2) BEARING SPEED vs assumed limit 25000.0 rpm
+ fly 1400: upper brg 8400 rpm margin 2.98 | idler2 3360 rpm margin 7.44
+ fly 2000: upper brg 12000 rpm margin 2.08 | idler2 4800 rpm margin 5.21
+ fly 2780: upper brg 16680 rpm margin 1.50 | idler2 6672 rpm margin 3.75
+ fly 3300: upper brg 19800 rpm margin 1.26 | idler2 7920 rpm margin 3.16
+ fly 4000: upper brg 24000 rpm margin 1.04 | idler2 9600 rpm margin 2.60
+ fly 4500: upper brg 27000 rpm margin 0.93 | idler2 10800 rpm margin 2.31
+ fly 6000: upper brg 36000 rpm margin 0.69 | idler2 14400 rpm margin 1.74
+ fly rpm cap for margin 1.5 on upper bearings: 2778 ; for margin 1.0: 4167
+ L10 upper brg C=500.0N(A) P=60.0N(A) at 27000 rpm: 357 h
+
+3) UPPER-WHEEL CONTACT (squeeze, lens, ball loads)
+ gap along line of centres = 68.1 mm, squeeze = 3.00 mm
+ sphere x cylinder overlap, depth 1 mm: 56 mm3
+ sphere x cylinder overlap, depth 2 mm: 220 mm3
+ sphere x cylinder overlap, depth 3 mm: 489 mm3
+ sphere x cylinder overlap, depth 4 mm: 860 mm3
+ Fusion measured at 69.5 deg: 124.4 mm3 (matches depth ~1.4-1.5 mm: the ball centre sits mid-gap, so each wheel takes half of the 3.0 mm)
+ contact chord (1.5 mm = wheel's half of the 3 mm squeeze, ball centred between wheels, A) 10.4 mm
+ Fusion overlap profile 63.5/66.5/69.5/72.5 deg = 4/78/124/78 mm3 at path r 82.05: 3 deg step = 4.3 mm; >40 mm3 over ~ 8-9 deg ~ 12 mm
+ V 5.2: v_f 4.95, impulse time 2.9 ms, Ft(wheel) 13.8 N; mu*N 15 N -> margin 1.08; at N60/mu0.7: 3.03
+ V 7.0: v_f 6.67, impulse time 2.1 ms, Ft(wheel) 25.1 N; mu*N 15 N -> margin 0.60; at N60/mu0.7: 1.67
+
+4) GEAR BENDING (Lewis x Barth), Ft along the train = Ft_wheel*12/8 (16T pitch r 8 mm); worst V 7.0
+ Ft_wheel 25.1 N -> tangential at gears 37.6 N, pitch-line 6.7 m/s at V=7 (fly 1326 rpm)
+  16T: sigma 41.1 MPa, margin vs 25 MPa = 0.61
+  44T: sigma 39.7 MPa, margin vs 25 MPa = 0.63
+  40T: sigma 40.5 MPa, margin vs 25 MPa = 0.62
+  96T: sigma 35.5 MPa, margin vs 25 MPa = 0.70
+ at the flywheel rpm cap 4500 (v_f 22.6 m/s) with the same 7 m/s-shot force (force is set by the ball, speed only raises Kv):
+  16T: sigma 92.4 MPa, margin 0.27
+  44T: sigma 89.2 MPa, margin 0.28
+  96T: sigma 79.8 MPa, margin 0.31
+ spin-up (stall) case: upper wheel share of motor torque
+ I upper wheel+shaft 2.98e-06 (hub 2.70e-06, shaft 2.80e-07) kg m2; reflected x36 = 1.08e-04; idlers 9.40e-06+7.49e-06; total reflected 1.25e-04 = 63% of flywheel inertia
+ worst torque share into the train at stall 0.055 Nm -> 1.2 N at the gears (vs 38 N at a pinch)
+
+5) SPIN-UP ENERGY AND TIME
+ fly 1400: E upper(+16T) 1.17 J, idlers 0.18 J, flywheel 2.1 J | spin-up (torque taper, no drag) 0.24 s -> 0.38 s (+63%)
+ fly 3000: E upper(+16T) 5.35 J, idlers 0.83 J, flywheel 9.9 J | spin-up (torque taper, no drag) 0.64 s -> 1.04 s (+63%)
+ fly 4500: E upper(+16T) 12.04 J, idlers 1.88 J, flywheel 22.2 J | spin-up (torque taper, no drag) 1.41 s -> 2.29 s (+63%)
+ fly 6000: E upper(+16T) 21.41 J, idlers 3.33 J, flywheel 39.5 J | spin-up (torque taper, no drag) 3.62 s -> 5.88 s (+63%)
+ upper wheel only, own energy at 4500 fly =  12.0 J ; energy per shot (ball 7 m/s) = 0.49 J
+
+6) HOOD GRAVITY vs SERVO (vector sum of m*r, worst orientation)
+  hood              149.5 g at r 75.9 mm
+  upper shaft        35.0 g at r 128.1 mm
+  upper wheel hub    37.5 g at r 128.1 mm
+  4 upper brgs       17.0 g at r 128.1 mm
+  2 e-clips           0.4 g at r 128.1 mm
+  16T                 0.9 g at r 128.1 mm
+  idler1             17.7 g at r 70.1 mm
+  idler2             16.2 g at r 110.3 mm
+ total moving mass 274 g (excl. hood bearings on axis); CG (50.7,75.0) mm; max gravity torque 0.243 Nm
+ servo stall 0.91 Nm x 4.59 = 4.18 Nm at hood; gravity margin 17.2; at 50% of stall (A, continuous hold) 8.6
+ shot reaction on hood: liner friction 1.74 Nm (N30,mu.5) / 4.88 (N60,mu.7); upper-wheel net |2.91 (ball) - 1.81 (driver)| = 1.11 Nm (sign assumed opposing; sum 4.72)
+  nominal, net: hood torque 3.09 Nm; margin vs stall cap 1.35; vs 50% 0.68
+  worst, sum: hood torque 9.84 Nm; margin vs stall cap 0.42; vs 50% 0.21
+ servo pinion force at stall 33.7 N: pinion 27T m2 b4 sigma 12.1 MPa; ring 124T b12 3.1 MPa; allowable 25
+
+7) CENTRIFUGAL STRESS, printed hub (annular disc, nu 0.35 A)
+ fly 4500 -> upper 27000 rpm: sigma_theta(bore) 1.25 MPa; margin vs 20 MPa = 16.0
+   unbalance force (e=0.1 mm A) 29.9 N vs bearing P 60.0 N; rim speed 33.9 m/s
+ fly 6000 -> upper 36000 rpm: sigma_theta(bore) 2.22 MPa; margin vs 20 MPa = 9.0
+   unbalance force (e=0.1 mm A) 53.2 N vs bearing P 60.0 N; rim speed 45.2 m/s
+
+8) PITCH-LINE VELOCITY (= flywheel rim speed) vs assumed limit 10.0 m/s
+ fly 1400: 7.0 m/s margin 1.42
+ fly 2000: 10.1 m/s margin 0.99
+ fly 3000: 15.1 m/s margin 0.66
+ fly 4500: 22.6 m/s margin 0.44
+ fly 6000: 30.2 m/s margin 0.33
+ fly rpm at limit: 1989 ; at margin 1.5: 1326
+
+9) GEAR FORCE CAPPED BY FRICTION (physical limit: Ft <= mu*N)
+ mu .5, N 30: gear force 22.5 N 16T v_f 6.7: 24.6 MPa margin 1.02
+ mu .5, N 30: gear force 22.5 N 16T v_f 22.6: 55.2 MPa margin 0.45
+ mu .5, N 30: gear force 22.5 N 44T v_f 6.7: 23.8 MPa margin 1.05
+ mu .5, N 30: gear force 22.5 N 44T v_f 22.6: 53.3 MPa margin 0.47
+ mu .5, N 30: gear force 22.5 N 96T v_f 6.7: 21.3 MPa margin 1.18
+ mu .5, N 30: gear force 22.5 N 96T v_f 22.6: 47.7 MPa margin 0.52
+ mu .7, N 60: gear force 63.0 N 16T v_f 6.7: 68.9 MPa margin 0.36
+ mu .7, N 60: gear force 63.0 N 16T v_f 22.6: 154.6 MPa margin 0.16
+ mu .7, N 60: gear force 63.0 N 44T v_f 6.7: 66.6 MPa margin 0.38
+ mu .7, N 60: gear force 63.0 N 44T v_f 22.6: 149.3 MPa margin 0.17
+ mu .7, N 60: gear force 63.0 N 96T v_f 6.7: 59.5 MPa margin 0.42
+ mu .7, N 60: gear force 63.0 N 96T v_f 22.6: 133.5 MPa margin 0.19
