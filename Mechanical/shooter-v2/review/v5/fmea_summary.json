@@ -29,7 +29,7 @@
     },
     {
       "item": "Feed wheel vs hood angle (v4 carry-over)",
-      "failure_mode": "No feed below about -21 deg",
+      "failure_mode": "No feed below about -10 deg",
       "RPN": 252,
       "AP": "H"
     }
