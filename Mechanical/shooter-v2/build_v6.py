@@ -1,0 +1,404 @@
+# shooter v6 = v5 with a Ø48 upper wheel and a 3:1 m1.5 train (42-33-33-14) in the same -x gear plane.
+#   Why: the v5 Ø24 wheel needs 6:1 (96T m1 driver), so every mesh runs at 16.6 m/s pitch-line speed at 3300 rpm.
+#   A Ø48 wheel at K 1.5 only needs 3:1, so the driver shrinks to rp 31.5 and the pitch-line speed drops to 10.9 m/s.
+#   The wheel spins at half the speed (9.9k vs 19.8k rpm at 3300). This is the v4 outboard train (commit df8288a),
+#   moved into the v5 gear plane.
+#   - Frame, DELTA 8, gear plane x -86..-81 (5 wide), idler pins/bearings/shims and the wheel shaft x-stack: as v5.
+#   - Wheel centre r 140.1 (liner 116.1 + 24, 3 mm squeeze kept), hood 69.5 deg.
+#     Tyre x -42..-22, between the hood ribs; Ø14 stems carry it to the v5 noses and seats.
+#   - Profile shifts alternate +-0.25 down the chain, so every mesh sums to zero and sits at the standard centre.
+#     The 14T needs about +0.18 to avoid undercut.
+#   - Train reach 141.3 vs span 140.1, so the chain is nearly straight. The wheel cannot move out more than about
+#     1.2 mm (to add squeeze) without re-solving the idlers.
+#   - Gear strength is NOT shown (5 mm face at m1.5 is only 3.3 m); see review/design-review-v5.md and the
+#     gear-alternatives comparison.
+#   - Guide pin moves from hood 20 to 10 deg (r 110) so idler 2 clears the groove end; see PIN_TH below.
+#   - Gear cover: not in this layout.
+# Builds into its OWN new Fusion document (attribute sv6). Never touches `shooter v5`, `shooter v4` or `shooter v2`.
+#
+# In Fusion:  g = {}; exec(open(r'...\build_v6.py', encoding='utf-8').read(), g)
+#             g['new_doc_v6']()                       # once: creates and activates the v6 document
+#             g['build_all_v6'](); g['build_motion_v5'](); g['apply_colors_v5']()
+# Checks: check_static_v4, mesh_v6, sweep_v6, ball_v5.
+# Plain Python (no Fusion): py build_v6.py prints the 2-D layout and offline clearance checks.
+# Frame as build_v4.py: x = flywheel shaft, (y, z) from the flywheel axis, +z up, mm.
+import math
+
+V6_DIR = r'C:\Users\Adamh\OneDrive\Desktop\FTC-Robot\Mechanical\shooter-v2'
+try:
+    import adsk.core, adsk.fusion
+    exec(open(V6_DIR + r'\build_v5.py', encoding='utf-8').read(), globals())
+    FUSION = True
+except ImportError:                             # plain Python: the constants the layout needs, as in build_v4/addons
+    FUSION = False
+    D2R = math.pi / 180
+    LINER_R_IN, LINER_R_OUT, LINER_TH, WHEEL_R = 116.1, 120.0, (-2.0, 62.0), 48.0
+    RIB_X, RIB_R = [(-53.0, -49.0), (-15.0, -11.0)], 124.0
+    SIDE_R_M, SIDE_R_P, SIDE_TH_M, SIDE_TH = 120.0, 121.5, (-2.0, 86.0), (-2.0, 76.0)
+    PIN_R, PIN_TH, HOOD_LIMITS, PIN_D = 110.0, 20.0, (-45.0, 5.0), 4.0     # v4/v5 values (build_v4 overrides addons)
+    PIN_C, PINION_R, MOD = (150.88, -6.49), 27.0, 2.0
+    BALL_D, LANE_C = 71.1, -32.0
+    CD_PLAY, TOOTH_BACK = 0.10, 0.05
+
+    def polar(r, t):
+        return (r * math.cos(t * D2R), r * math.sin(t * D2R))
+
+    def inv(a):
+        return math.tan(a) - a
+
+    def _inter(c0, r0, c1, r1):
+        dy, dz = c1[0] - c0[0], c1[1] - c0[1]
+        d = math.hypot(dy, dz)
+        a = (r0 * r0 - r1 * r1 + d * d) / (2 * d)
+        h = math.sqrt(r0 * r0 - a * a)
+        py, pz = c0[0] + a * dy / d, c0[1] + a * dz / d
+        return [(py - h * dz / d, pz + h * dy / d), (py + h * dz / d, pz - h * dy / d)]
+
+# ---------------- upper wheel and gear train (v6) ----------------
+GM = 1.5                                        # GEAR_X (-86, -81) kept: 5 wide
+GN = {'driver': 42, 'idler 1': 33, 'idler 2': 33, 'wheel': 14}
+GSHIFT = {'driver': -0.25, 'idler 1': 0.25, 'idler 2': -0.25, 'wheel': 0.25}   # every mesh sums to 0
+UW_D, UW_TH = 48.0, 69.5
+UW_R = LINER_R_IN + UW_D / 2                    # 140.1: keeps the 3 mm squeeze
+IDLER1_TH = UW_TH                               # idler 1 on the wheel line; window is about +-9 deg (reach 141.3 vs 140.1)
+MESHES = [('driver', 'idler 1'), ('idler 1', 'idler 2'), ('idler 2', 'wheel')]
+RATIO = GN['driver'] / GN['wheel']              # 3.0
+K = RATIO * (UW_D / 2) / WHEEL_R                # 1.5
+UW_TREAD = (-42.0, -22.0)                       # 20 wide on the lane centre (-32), 7 off each rib
+UW_STEMS = [(-68.2, UW_TREAD[0]), (UW_TREAD[1], 4.1)]   # Ø14 stems, wheel shaft to the v5 noses
+UW_STEM_D = 14.0
+UW_LOBE_D = 24.0                                # bearing lobe round the wheel shaft, as v5
+EAR_R0 = 112.0                                  # ear from inside the side walls (r 120 / 121.5) out to the lobe
+# Guide stop moves 10 deg back round the flywheel axis. The chain is nearly straight, so idler 2 can't leave r 106 /
+# 74 deg, and the v5 groove (hood 15..65 deg at r 110) runs into it at alpha -40/-45 (Fusion sweep). At PIN_TH 10 the
+# groove is 5..55 deg; the pin is pressed in the -x plate, so the plate hole and boss move with it.
+PIN_TH = 10.0
+GUIDE_PIN = polar(PIN_R, PIN_TH)
+
+
+def _rp(n):
+    return GM * n / 2
+
+
+def _ra(role):
+    return GM * (GN[role] / 2 + 1 + GSHIFT[role])
+
+
+def _rf(role):
+    return GM * (GN[role] / 2 - 1.25 + GSHIFT[role])
+
+
+def _cd(a, b):
+    """Centre distance: the shifts on every mesh sum to zero, so it is the standard one plus play."""
+    assert abs(GSHIFT[a] + GSHIFT[b]) < 1e-9, f'{a}-{b} shifts do not sum to zero'
+    return _rp(GN[a]) + _rp(GN[b]) + CD_PLAY
+
+
+G_C = {'driver': (0.0, 0.0), 'wheel': polar(UW_R, UW_TH)}
+G_C['idler 1'] = polar(_cd('driver', 'idler 1'), IDLER1_TH)
+G_C['idler 2'] = max(_inter(G_C['idler 1'], _cd('idler 1', 'idler 2'), G_C['wheel'], _cd('idler 2', 'wheel')),
+                     key=lambda p: math.atan2(p[1], p[0]))       # the one further round, as v5
+
+
+def _phases():
+    ph = {'driver': 0.0}
+    for a, b in MESHES:
+        (ay, az), (by, bz) = G_C[a], G_C[b]
+        th = math.atan2(bz - az, by - ay)
+        pa = 2 * math.pi / GN[a]
+        da = ((th - ph[a] + pa / 2) % pa) - pa / 2
+        ph[b] = th + math.pi + (_rp(GN[a]) / _rp(GN[b])) * da + math.pi / GN[b]
+    return ph
+
+
+G_PH = _phases()
+
+
+def gear_name(role):
+    return f'Gear {GN[role]}T m{GM:g} {role}'
+
+
+def _ear_pts(cy, cz, th, r0, w):
+    """Radial strip of width w from r0 out to the lobe centre at (cy, cz), on the hood angle th."""
+    u, n = (math.cos(th * D2R), math.sin(th * D2R)), (-math.sin(th * D2R), math.cos(th * D2R))
+    r1 = math.hypot(cy, cz)
+    return [(r0 * u[0] - w / 2 * n[0], r0 * u[1] - w / 2 * n[1]), (r1 * u[0] - w / 2 * n[0], r1 * u[1] - w / 2 * n[1]),
+            (r1 * u[0] + w / 2 * n[0], r1 * u[1] + w / 2 * n[1]), (r0 * u[0] + w / 2 * n[0], r0 * u[1] + w / 2 * n[1])]
+
+
+# ---------------- 2-D layout and offline checks (no Fusion) ----------------
+def _top_land(role):
+    """Tooth thickness at the tip circle, mm (pointed if <= 0)."""
+    a0 = 20 * D2R
+    n, x = GN[role], GSHIFT[role]
+    R, ra = _rp(n), _ra(role)
+    rb = R * math.cos(a0)
+    aa = math.acos(rb / ra)
+    s = math.pi * GM / 2 + 2 * x * GM * math.tan(a0)
+    return 2 * ra * (s / (2 * R) + inv(a0) - inv(aa))
+
+
+def _contact_ratio(a, b):
+    a0 = 20 * D2R
+    rba, rbb = _rp(GN[a]) * math.cos(a0), _rp(GN[b]) * math.cos(a0)
+    c = _rp(GN[a]) + _rp(GN[b])                 # standard centres (shift sum 0)
+    L = math.sqrt(_ra(a) ** 2 - rba ** 2) + math.sqrt(_ra(b) ** 2 - rbb ** 2) - c * math.sin(a0)
+    return L / (math.pi * GM * math.cos(a0))
+
+
+def _seg_dist(p, a, b):
+    ax, ay, bx, by = *a, *b
+    t = max(0.0, min(1.0, ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)))
+    return math.hypot(p[0] - ax - t * (bx - ax), p[1] - ay - t * (by - ay))
+
+
+def layout_v6():
+    out = [f'ratio {RATIO:.2f}, k {K:.2f}, wheel Ø{UW_D:g} at r {UW_R:.1f} / {UW_TH} deg, module {GM}']
+    for n, (y, z) in G_C.items():
+        out.append(f'{n:8s} {GN[n]:2d}T shift {GSHIFT[n]:+.2f} ({y:8.3f}, {z:8.3f}) r {math.hypot(y, z):7.3f} '
+                   f'at {math.degrees(math.atan2(z, y)):6.2f} deg  tip r {_ra(n):.3f} root r {_rf(n):.3f} '
+                   f'top land {_top_land(n):.2f}')
+    for a, b in MESHES:
+        out.append(f'{a} - {b}: {math.dist(G_C[a], G_C[b]):.3f} (pitch sum {_rp(GN[a]) + _rp(GN[b]):.2f}) '
+                   f'tip-root clearance {math.dist(G_C[a], G_C[b]) - _ra(a) - _rf(b):.3f} / '
+                   f'{math.dist(G_C[a], G_C[b]) - _ra(b) - _rf(a):.3f}  contact ratio {_contact_ratio(a, b):.2f}')
+    reach = sum(_cd(a, b) for a, b in MESHES)
+    out.append(f'train reach {reach:.2f} vs span {UW_R:.2f}: slack {reach - UW_R:.2f}')
+    return '\n'.join(out)
+
+
+def check_layout_v6():
+    """Offline 2-D checks: non-adjacent gears, the 14T undercut, pins in the wall, guide pin, tyre vs ribs and liner,
+    the ear vs the servo pinion over the hood travel."""
+    out = []
+    xmin = 1 - GN['wheel'] * math.sin(20 * D2R) ** 2 / 2
+    out.append(f'14T undercut: needs shift >= {xmin:.3f}, has {GSHIFT["wheel"]:+.2f}')
+    for a, b in (('driver', 'idler 2'), ('driver', 'wheel'), ('idler 1', 'wheel')):
+        out.append(f'non-adjacent {a} / {b}: tip-to-tip {math.dist(G_C[a], G_C[b]) - _ra(a) - _ra(b):.2f}')
+    for n in ('idler 1', 'idler 2'):
+        r = math.hypot(*G_C[n])
+        out.append(f'{n} pin Ø8 at r {r:.1f}: wall r {SIDE_R_M} leaves {SIDE_R_M - r - 4:.1f}; '
+                   f'angle {math.degrees(math.atan2(G_C[n][1], G_C[n][0])):.1f} in wall {SIDE_TH_M}')
+    # guide pin rides the groove at r PIN_R, hood-frame angle PIN_TH - alpha
+    worst = min((math.dist(G_C['idler 2'], polar(PIN_R, PIN_TH - al)) - _ra('idler 2') - PIN_D / 2, al)
+                for al in range(int(HOOD_LIMITS[0]), int(HOOD_LIMITS[1]) + 1))
+    out.append(f'idler 2 tip to guide pin: {worst[0]:.1f} at alpha {worst[1]}')
+    wc = G_C['wheel']
+    for nm, r, t in (('rib corner', RIB_R, LINER_TH[1]), ('liner outer corner', LINER_R_OUT, LINER_TH[1]),
+                     ('liner inner corner', LINER_R_IN, LINER_TH[1])):
+        d = math.dist(wc, polar(r, t)) - UW_D / 2
+        x_note = ' (tyre x -42..-22 is between the ribs)' if nm == 'rib corner' else ''
+        out.append(f'Ø{UW_D:g} rim to {nm} (r {r}, {t} deg): {d:+.2f}{x_note}')
+    stem_r = UW_R - UW_STEM_D / 2
+    out.append(f'stems Ø{UW_STEM_D:g} reach down to r {stem_r:.1f} vs ribs r {RIB_R} (x overlap): {stem_r - RIB_R:+.1f}')
+    # +x ear/lobe vs the servo pinion (fixed), hood frame rotated by alpha either way round
+    ear = _ear_pts(*wc, UW_TH, EAR_R0, UW_LOBE_D)
+    worst = 1e9
+    for al in range(int(HOOD_LIMITS[0]), int(HOOD_LIMITS[1]) + 1):
+        for sgn in (1, -1):
+            c, s = math.cos(sgn * al * D2R), math.sin(sgn * al * D2R)
+            p = (PIN_C[0] * c + PIN_C[1] * s, -PIN_C[0] * s + PIN_C[1] * c)   # pinion in the hood frame
+            dl = math.dist(p, wc) - UW_LOBE_D / 2
+            de = min(_seg_dist(p, ear[i], ear[(i + 1) % 4]) for i in range(4))
+            worst = min(worst, dl, de)
+    out.append(f'+x lobe/ear to servo pinion centre (either alpha sign): {worst:.1f} vs pinion tip r {PINION_R + MOD:.1f}')
+    out.append(f'hood outer reach: lobe r {UW_R + UW_LOBE_D / 2:.1f}, wheel rim r {UW_R + UW_D / 2:.1f}, '
+               f'14T tip r {UW_R + _ra("wheel"):.1f}')
+    return '\n'.join(out)
+
+
+if not FUSION:
+    print(layout_v6())
+    print(check_layout_v6())
+
+# ---------------- Fusion builders (v6 overrides) ----------------
+if FUSION:
+    G_PH = _phases()
+
+    def guard():
+        if not design.attributes.itemByName('sv6', 'doc'):
+            raise RuntimeError(f'active document "{app.activeDocument.name}" is not the v6 build; activate it first')
+
+    def new_doc_v6():
+        global design, root
+        app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
+        des = adsk.fusion.Design.cast(app.activeProduct)
+        des.designType = adsk.fusion.DesignTypes.ParametricDesignType
+        des.designIntent = adsk.fusion.DesignIntentTypes.HybridDesignIntentType
+        des.attributes.add('sv6', 'doc', '1')
+        design, root = des, des.rootComponent
+        print('new v6 document', app.activeDocument.name)
+
+    def build_flywheel_v6():
+        build_flywheel_v4()
+        comp = occ_by_name('Flywheel').component
+        shaft = [b for b in comp.bRepBodies if b.name.startswith('Shaft')][0]
+        rex_flats(comp, shaft, *SHAFT_X, 0, 0)
+        d = gear_body(comp, 'driver', REX_BORE_D, gear_name('driver') + ' (PA12-CF/POM, REX bore, -0.25 shift)')
+        add_ring(comp, d, *DRIVER_BOSS, BOSS_D, REX_BORE_D)
+        rex_bore(comp, d, GEAR_X[0], DRIVER_BOSS[1], 0, 0)
+
+    def build_hood_v6():
+        """build_hood_v5 with ears out to the r 140.1 wheel lobes (the side walls stop at r 120 / 121.5)."""
+        guard()
+        comp = get_comp('Hood')
+        wy, wz = G_C['wheel']
+        ear = _ear_pts(wy, wz, UW_TH, EAR_R0, UW_LOBE_D)
+        lobe = lambda s: (circle(s, wy, wz, UW_LOBE_D), poly(s, ear))
+        a0m, a1m = SIDE_TH_M[0] * D2R, SIDE_TH_M[1] * D2R
+        s = sketch_at(comp, SIDE_M[0])
+        poly(s, arc_pts(0, 0, HUB_R, a1m, a0m + 2 * math.pi, 48) + arc_pts(0, 0, SIDE_R_M, a0m, a1m, 60))
+        hood = ext_op(comp, s, SIDE_M[1] - SIDE_M[0], NEW, name='Hood (printed)')
+        join(comp, hood, *SIDE_M, lobe)
+        a0, a1 = LINER_TH[0] * D2R, LINER_TH[1] * D2R
+        inner = []
+        for i in range(61):
+            t = a0 + (a1 - a0) * i / 60
+            f = min(1.0, (t - a0) / (LEAD_DEG * D2R))
+            f = f * f * (3 - 2 * f)
+            r = (LINER_R_OUT - 0.6) + (LINER_R_IN - (LINER_R_OUT - 0.6)) * f
+            inner.append((r * math.cos(t), r * math.sin(t)))
+        join(comp, hood, *LANE, lambda s: poly(s, inner + arc_pts(0, 0, LINER_R_OUT, a1, a0, 60)))
+        join(comp, hood, *SIDE_P, lambda s: poly(s, hood_side_pts(SIDE_R_P)))
+        join(comp, hood, *SIDE_P, lobe)
+        for x0, x1 in RIB_X:
+            join(comp, hood, x0, x1, lambda s: poly(s, arc_pts(0, 0, LINER_R_OUT - 0.5, a0, a1, 48) +
+                                                    arc_pts(0, 0, RIB_R, a1, a0, 48)))
+        centres = [(PINION_TH + 360.0 / SECTOR_N * k) * D2R for k in SECTOR_K]
+        pts, rf, _ = gear_pts(0, 0, SECTOR_R, SECTOR_N, centres)
+        half = math.pi / SECTOR_N
+        t0, t1 = centres[0] - half, centres[-1] + half
+        outline = [(SECTOR_R_IN * math.cos(t0), SECTOR_R_IN * math.sin(t0)), (rf * math.cos(t0), rf * math.sin(t0))]
+        outline += pts + [(rf * math.cos(t1), rf * math.sin(t1))]
+        outline += arc_pts(0, 0, SECTOR_R_IN, t1, t0, 24)[:-1]
+        join(comp, hood, *RING_X, lambda s: poly(s, outline))
+        one_body(comp)
+        g0 = (PIN_TH - HOOD_LIMITS[1]) * D2R + GROOVE_END
+        g1 = (PIN_TH - HOOD_LIMITS[0]) * D2R - GROOVE_END
+        gpts = arc_pts(0, 0, PIN_R - GROOVE_W / 2, g0, g1, 40)
+        gpts += arc_pts(PIN_R * math.cos(g1), PIN_R * math.sin(g1), GROOVE_W / 2, g1 + math.pi, g1, 8)[1:]
+        gpts += arc_pts(0, 0, PIN_R + GROOVE_W / 2, g1, g0, 40)[1:]
+        gpts += arc_pts(PIN_R * math.cos(g0), PIN_R * math.sin(g0), GROOVE_W / 2, g0, g0 - math.pi, 8)[1:-1]
+        cut(comp, hood, SIDE_M[0], SIDE_M[0] + GROOVE_D, lambda s: poly(s, gpts),
+            pick=lambda p: p.areaProperties().area * 100 < 1000)
+        for n in ('idler 1', 'idler 2'):
+            cut(comp, hood, SIDE_M[0], IDLER_PIN_X[1], lambda s: circle(s, *G_C[n], 8.0))
+        snap_seat(comp, hood, SIDE_M[0], SIDE_M[1], SEAT_D, FACE_M_BED, FACE_M_LANE)
+        snap_seat(comp, hood, SIDE_P[0], SIDE_P[1], SEAT_D, FACE_P_LANE, FACE_P_OUT)
+        snap_seat(comp, hood, SIDE_M[0], SIDE_M[1], SEAT_D, FACE_M_BED, FACE_M_LANE, wy, wz)
+        snap_seat(comp, hood, SIDE_P[0], SIDE_P[1], SEAT_D, FACE_P_LANE, FACE_P_OUT, wy, wz)
+        one_body(comp)
+        expect_x(hood, SIDE_M[0], RING_X[1])
+        for spec, n in zip(BRG_HOOD, 'ABCD'):
+            bearing(comp, spec, f'Bearing 1611-0514-4008 hood {n}')
+        one_body(comp, 5)
+        build_upper_v6(comp)
+
+    def build_upper_v6(comp):
+        wy, wz = G_C['wheel']
+        sh = ring_body(comp, *UW_SHAFT, 8.0, None, f'Shaft 8mm REX upper {UW_SHAFT[1] - UW_SHAFT[0]:g} mm', wy, wz)
+        rex_flats(comp, sh, *UW_SHAFT, wy, wz)
+        w = ring_body(comp, *UW_TREAD, UW_D, REX_BORE_D, f'Upper wheel Ø{UW_D:g} (printed hub, TPU tread)', wy, wz)
+        for x0, x1 in UW_STEMS:
+            add_ring(comp, w, x0, x1, UW_STEM_D, REX_BORE_D, wy, wz)
+        for x0, x1 in UW_NOSES:
+            add_ring(comp, w, x0, x1, 10.0, REX_BORE_D, wy, wz)
+        rex_bore(comp, w, UW_NOSES[0][0], UW_NOSES[1][1], wy, wz)
+        for spec, n in zip(UW_BRG, ('-x A', '-x B', '+x A', '+x B')):
+            bearing_at(comp, spec, f'Bearing 1611-0514-4008 upper {n}', wy, wz)
+        for x0, x1 in UW_CLIPS:
+            ring_body(comp, x0, x1, 11.8, 8.0, 'E-clip 2106 8mm REX upper', wy, wz)
+        g = gear_body(comp, 'wheel', REX_BORE_D, gear_name('wheel') + ' (+0.25 shift, machined or PA12-CF 100%)')
+        add_ring(comp, g, *DRIVER_BOSS, BOSS_D, REX_BORE_D, wy, wz)
+        rex_bore(comp, g, GEAR_X[0], DRIVER_BOSS[1], wy, wz)
+        for n in ('idler 1', 'idler 2'):
+            cy, cz = G_C[n]
+            ig = gear_body(comp, n, 12.0, gear_name(n) + f' ({GSHIFT[n]:+.2f} shift, PA12-CF/POM)')
+            cut(comp, ig, *IDLER_BRG_X, lambda s: circle(s, cy, cz, 14.0))
+            ring_body(comp, *IDLER_BRG_X, 14.0, 8.0, f'Bearing MR148ZZ 8x14x4 {n}', cy, cz)
+            ring_body(comp, *IDLER_PIN_X, 8.0, None,
+                      f'Pin Ø8x{IDLER_PIN_X[1] - IDLER_PIN_X[0]:g} silver steel, grooved {n}', cy, cz)
+            ring_body(comp, *IDLER_SHIM_IN, 10.0, 8.0, f'Shim Ø10x0.7 {n} (steel)', cy, cz)
+            ring_body(comp, *IDLER_SHIM_OUT, 10.0, 8.0,
+                      f'Shim Ø10x{IDLER_SHIM_OUT[1] - IDLER_SHIM_OUT[0]:.1f} {n} (steel)', cy, cz)
+            ring_body(comp, *IDLER_CLIP, 13.0, 8.0, f'E-clip Ø8 pin {n}', cy, cz)
+
+    BUILD_ORDER_V6 = ['build_frame_v4', 'build_plates_v4', 'build_flywheel_v6', 'build_feed_wheel_v4', 'build_drive_v5',
+                      'build_hood_v6', 'build_pinion_v4', 'build_servo_v4', 'build_block_v4', 'build_backstop_v4',
+                      'build_tie_v5', 'build_screws_v4', 'build_coupons_v5']
+
+    def build_all_v6(names=None):
+        """All builders, or a slice of BUILD_ORDER_V6 (to keep each Fusion call short)."""
+        guard()
+        if names is None:
+            _cleanup_motion()
+        for n in names or BUILD_ORDER_V6:
+            print('--', n)
+            globals()[n]()
+        print(layout_v6())
+
+    def mesh_v6():
+        """Overlap per mesh at alpha 0 (should be ~0), and each mesh half a tooth off (must be > 0)."""
+        driver = [b for b in occ_by_name('Flywheel').bRepBodies if b.name.startswith('Gear ')][0]
+        g = {n: _hb(gear_name(n)) for n in ('idler 1', 'idler 2', 'wheel')}
+        g['driver'] = driver
+        vs = [round(_vol(g[a], g[b]), 3) for a, b in MESHES]
+        probes = [round(_vol(_rot_x(g[b], 180.0 / GN[b], *G_C[b]), g[a]), 2) for a, b in MESHES]
+        print('upper train mesh overlap mm3 (driver-1, 1-2, 2-wheel):', vs, '| half a tooth off:', probes)
+
+    def sweep_v6(step=5, limit=3.0, alphas=None):
+        """sweep_v5, skipping only idler 1 x driver (that pair rolls in mesh; mesh_v6 checks it)."""
+        mm = app.measureManager
+        allb = _bodies()
+        hood = [b for c, b in allb if c == 'Hood']
+        other = [(c, b) for c, b in allb if c != 'Hood']
+        hits, near = [], {}
+        for al in alphas or range(int(HOOD_LIMITS[0]), int(HOOD_LIMITS[1]) + 1, step):
+            for hb in hood:
+                t = _rot_x(hb, al)
+                tb = t.boundingBox.copy()
+                tb.expand(P3.create(tb.minPoint.x - limit / 10, tb.minPoint.y - limit / 10, tb.minPoint.z - limit / 10))
+                tb.expand(P3.create(tb.maxPoint.x + limit / 10, tb.maxPoint.y + limit / 10, tb.maxPoint.z + limit / 10))
+                for c, f in other:
+                    if not tb.intersects(f.boundingBox):
+                        continue
+                    if f.name == PINION_NAME or (hb.name.startswith(gear_name('idler 1'))
+                                                 and f.name.startswith(gear_name('driver'))):
+                        continue
+                    v = _vol(t, f)
+                    if v > 0.01:
+                        hits.append(f'alpha {al}: {hb.name} x {f.name}: {v:.2f} mm3')
+                    d = mm.measureMinimumDistance(t, f).value * 10
+                    key = (hb.name, f.name)
+                    if d < limit and d < near.get(key, (1e9, 0))[0]:
+                        near[key] = (d, al)
+        print('overlaps:', '\n'.join(hits) if hits else 'none')
+        print(f'closest approaches under {limit} mm:')
+        for (h, f), (d, al) in sorted(near.items(), key=lambda kv: kv[1][0]):
+            print(f'  {d:5.2f} at alpha {al:3d}: {h} x {f}')
+
+    def check_all_v6():
+        guard()
+        print(layout_v6())
+        print(check_layout_v6())
+        check_static_v4()
+        mesh_v6()
+        mesh_v4()
+        ball_v5()
+
+    PRINTS_V6 = [('Hood', 'Hood (printed)', 'hood.stl'),
+                 ('Hood', 'Upper wheel', 'upper-wheel-hub.stl'),
+                 ('Hood', gear_name('idler 1'), 'gear-33T-m1p5-idler-1.stl'),
+                 ('Hood', gear_name('idler 2'), 'gear-33T-m1p5-idler-2.stl'),
+                 ('Hood', gear_name('wheel'), 'gear-14T-m1p5-wheel.stl'),
+                 ('Flywheel', gear_name('driver'), 'gear-42T-m1p5-driver.stl')] + \
+                [p for p in PRINTS_V5 if not p[1].startswith(('Hood (', 'Upper wheel', 'Gear '))]
+
+    def export_v6(folder=V6_DIR + r'\print-v6'):
+        """STLs (not yet laid flat). Every body is looked up first, so a missing one stops before any file is written."""
+        global PRINTS_V5
+        saved, PRINTS_V5 = PRINTS_V5, PRINTS_V6
+        try:
+            export_v5(folder)
+        finally:
+            PRINTS_V5 = saved
