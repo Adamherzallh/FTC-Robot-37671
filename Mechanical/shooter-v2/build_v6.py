@@ -3,7 +3,8 @@
 #   A Ø48 wheel at K 1.5 only needs 3:1, so the driver shrinks to rp 31.5 and the pitch-line speed drops to 10.9 m/s.
 #   The wheel spins at half the speed (9.9k vs 19.8k rpm at 3300). This is the v4 outboard train (commit df8288a),
 #   moved into the v5 gear plane.
-#   - Frame, DELTA 8, gear plane x -86..-81 (5 wide), idler pins/bearings/shims and the wheel shaft x-stack: as v5.
+#   - Gear plane x -86..-81 (5 wide), idler pins/bearings/shims and the wheel shaft x-stack: as v5. The -x frame
+#     sits at DELTA 10.9 (v5: 8), see COVER_E.
 #   - Wheel centre r 140.1 (liner 116.1 + 24, 3 mm squeeze kept), hood 69.5 deg.
 #     Tyre x -42..-22, between the hood ribs; Ø14 stems carry it to the v5 noses and seats.
 #   - Profile shifts alternate +-0.25 down the chain, so every mesh sums to zero and sits at the standard centre.
@@ -32,10 +33,12 @@ COVER_E = 2.9                                   # extra -x frame shift for the g
 DELTA_OVERRIDE = 8.0 + COVER_E                  # read by build_v5.py at exec time
 try:
     import adsk.core, adsk.fusion
-    exec(open(V6_DIR + r'\build_v5.py', encoding='utf-8').read(), globals())
     FUSION = True
 except ImportError:                             # plain Python: the constants the layout needs, as in build_v4/addons
     FUSION = False
+if FUSION:
+    exec(open(V6_DIR + r'\build_v5.py', encoding='utf-8').read(), globals())
+else:
     D2R = math.pi / 180
     LINER_R_IN, LINER_R_OUT, LINER_TH, WHEEL_R = 116.1, 120.0, (-2.0, 62.0), 48.0
     RIB_X, RIB_R = [(-53.0, -49.0), (-15.0, -11.0)], 124.0
@@ -73,7 +76,6 @@ K = RATIO * (UW_D / 2) / WHEEL_R                # 1.5
 UW_TREAD = (-42.0, -22.0)                       # 20 wide on the lane centre (-32), 7 off each rib
 UW_STEMS = [(-68.2, UW_TREAD[0]), (UW_TREAD[1], 4.1)]   # Ø14 stems, wheel shaft to the v5 noses
 UW_STEM_D = 14.0
-UW_LOBE_D = 24.0                                # bearing lobe round the wheel shaft, as v5
 EAR_R0 = 112.0                                  # ear from inside the side walls (r 120 / 121.5) out to the lobe
 # Guide stop moves 10 deg back round the flywheel axis. The chain is nearly straight, so idler 2 can't leave r 106 /
 # 74 deg, and the v5 groove (hood 15..65 deg at r 110) runs into it at alpha -40/-45 (Fusion sweep). At PIN_TH 10 the
@@ -83,10 +85,13 @@ GUIDE_PIN = polar(PIN_R, PIN_TH)
 
 # ---------------- gear case (hood-mounted cover) and the hood growth that backs it ----------------
 COVER_FACE = (-90.5, -88.9)                     # 1.6 face; 1.4 to the plate (-91.9), 0.9 to the idler pin ends
-COVER_WALL = (COVER_FACE[1], -80.3)             # 2.0 wall standing on the hood -x face
+COVER_WALL = (COVER_FACE[1], SIDE_M[0])         # 2.0 wall standing on the hood -x face (-80.3)
 COVER_GAP, COVER_T = 1.5, 2.0                   # tip to wall, wall thickness
 COVER_HOLE_D = 13.0                             # round the Ø10 flywheel spacer (spins): 1.5 radial
-COVER_BOSS_D, COVER_SCREW_D, COVER_CSK = 8.0, 3.4, (6.5, 1.7)   # M3x16 countersunk into heat-set inserts
+COVER_BOSS_D, COVER_SCREW_D, COVER_CSK = 8.0, 3.4, (6.5, 1.7)   # ISO 10642 M3x16 countersunk (head flush at
+                                                # -90.5, tip -74.5, 0.7 short of the hole floor) into M3 x 5.7 heat-set
+                                                # inserts; the 90 deg countersink is drawn as a Ø6.5 x 1.7 recess.
+                                                # A button or cap head in that recess would bottom out: use M3x14 then.
 COVER_BOSSES = [(-8.85, 38.09), (31.67, 22.94), (5.70, 81.81), (44.63, 73.27), (31.44, 134.33), (59.61, 116.77)]
 INSERT_HOLE = (4.0, 6.5)                        # Ø4 x 6.5 deep from the hood -x face
 SIDE_TH_M = (-2.0, 90.0)                        # -x wall sector to 90 deg (was 86)
@@ -272,6 +277,7 @@ def check_cover_v6():
     for i, b in enumerate(COVER_BOSSES):
         cl = min(math.dist(b, G_C[n]) - COVER_BOSS_D / 2 - _ra(n) for n in G_C)
         out.append(f'boss S{i} {b}: clearance to nearest tooth tip {cl:.2f}')
+        assert cl >= COVER_GAP - 0.05, f'boss S{i} is in the gear cavity: re-derive COVER_BOSSES from G_C'
     # fixed parts crossing the case x range, world (y, z, radius); hood frame = world rotated by -alpha
     fixed = [('guide pin', GUIDE_PIN, PIN_D / 2), ('feed spacer', (33.5, -63.73), 5.0),
              ('front standoff', (-42.0, -45.0), 6.93), ('rear standoff', (130.53, -39.0), 6.93),
@@ -299,6 +305,7 @@ if FUSION:
     SLEEVE_COLLAR = (4.0 - COVER_E, 14.5 - COVER_E, 41.0, 37.95)   # 10.5 on the motor body again (motor ends 11.6)
     SLEEVE_END = (SLEEVE_COLLAR[1], PLATE_PX[0], 41.0, 30.0)
     GUIDE_PIN_X = (PLATE_MX[1] - 4.9, -78.8)                        # Ø4 x 18 dowel, 4.9 into the plate and boss
+    PIN_BOSS_H = 2.0                                                # was 1.0: keeps a 1.1 floor under the dowel
 
     def guard():
         if not design.attributes.itemByName('sv6', 'doc'):
@@ -390,6 +397,7 @@ if FUSION:
     def build_cover_v6(comp):
         """Printed gear case: union of tip+3.5 circles and the six bosses, cavity tip+1.5, face 1.6, Ø13 spacer hole."""
         outer = cover_circles(COVER_GAP + COVER_T)
+        n_before = comp.bRepBodies.count
         s = sketch_at(comp, COVER_FACE[0])
         for (cy, cz), r in outer:
             circle(s, cy, cz, 2 * r)
@@ -397,9 +405,8 @@ if FUSION:
             circle(s, by, bz, COVER_BOSS_D)
         c = ext_op(comp, s, COVER_WALL[1] - COVER_FACE[0], NEW, pick=lambda p: True,
                    name='Cover, gear train (printed, 6x M3x16 csk)')
-        n_new = comp.bRepBodies.count
-        if n_new != 27:                                         # 26 hood bodies + the case, as one body
-            raise RuntimeError(f'case extruded into {n_new - 26} bodies')
+        if comp.bRepBodies.count != n_before + 1:              # the case must come out as one body
+            raise RuntimeError(f'case extruded into {comp.bRepBodies.count - n_before} bodies')
         cut(comp, c, COVER_WALL[0], COVER_WALL[1],
             lambda s: [circle(s, cy, cz, 2 * r) for (cy, cz), r in cover_circles(COVER_GAP)])
         cut(comp, c, COVER_FACE[0], COVER_FACE[1], lambda s: circle(s, 0, 0, COVER_HOLE_D))
