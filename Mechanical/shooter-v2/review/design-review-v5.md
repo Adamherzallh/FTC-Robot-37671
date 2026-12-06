@@ -4,7 +4,7 @@ Scope: v5 CAD only (nothing built), reviewed as a **PDR**, with a CDR gap list. 
 
 Sources of truth:
 - `build_v5.py`, and `build_v4.py` / `build_v3.py` / `build_addons.py`, which it runs.
-- The saved Fusion document **shooter v5** (Default Project, v1), checked on 2026-12-06. The hood was zeroed to α 0 for the checks and then put back to its saved pose of α -20.2. Nothing was saved.
+- The saved Fusion document **shooter v5** (Default Project; version 3 when reopened), checked on 2026-12-06. It was reopened the same day for the guard and multi-angle ball-path checks. The hood was zeroed to α 0 for the checks and then put back to its saved pose of α -20.2. Nothing was saved.
 
 Supporting files are in `review/v5/`:
 - `calc_v5.py` and `chk_review.py` (first-order calculations) and `calc_v5_output.txt`.
@@ -28,7 +28,7 @@ Every number marked "assumed" is a guess to be measured. All prices and lead tim
 - Upper train mesh: 0.0 mm³ on all 3 meshes. A probe with one gear half a tooth off gives 32.04 mm³, so the check can see the teeth.
 - Ring gear: 0.000 mm³ at every degree from -45 to +5.
 - Hood sweep from -45 to +5: no overlaps. The closest gap is 0.06 mm, which is the designed guide-pin stop. Next are 0.60 mm to the sonic hub and 0.70 mm to the Rhino wheel and to the 96T driver.
-- Ball path: clear. The upper wheel takes 1.5 mm of the 3.0 mm squeeze, with a peak overlap of 124.4 mm³.
+- Ball path: clear of the hood. The upper wheel takes 1.5 mm of the 3.0 mm squeeze, with a peak overlap of 124.4 mm³. Against the fixed parts it is clear from α -20 to +5; from about α -22 down it runs into the feed wheels (problem 6).
 
 **The open problems are gear strength, speed, fits and paperwork, not geometry:**
 
@@ -36,10 +36,10 @@ Every number marked "assumed" is a guess to be measured. All prices and lead tim
 |---|---|---|---|
 | 1 | **The strength of the printed m1 × 5 mm gears is not shown.** The wheel slips, so the gear force is capped at μN = 15 N (assumed). At that load the weakest gear (idlers derated for reversed bending) has margin 2.3 with no dynamic factor. With the metal-gear Barth factors it drops to 0.71-0.96 at 830-1330 rpm and 0.35-0.53 at 2000-3300 rpm. The answer depends on two unmeasured things: the squeeze force and the dynamic load in printed gears | §4; calc_v5 §9 | Measure the squeeze force first. If it is above about 11-14 N (margin 1.5 with the printed-gear Barth factor), use a machined POM or steel 16T and wider or m1.25 idlers |
 | 2 | **The operating rpm is unknown.** The wheel turns at 6 × the flywheel. The rpm for 5.2-7.0 m/s lies between about 830-1330 (wheel fully gripping: optimistic, because it slips across the whole band) and about 2460-3300 (one wheel, k 0.42); expect it toward the upper end. At 3300 rpm the upper wheel runs at 20k rpm, the pitch line moves at 16.6 m/s against a 10 m/s assumed limit, and the bearing margin is 1.26 | §4; calc_v5 §1, 2, 3, 8 | Measure exit speed against rpm. Cap in software. Get the 1611 rpm rating |
-| 3 | **No guard.** The -x side plate stops at z 45.6 (derived), so idler 2 and the 16T (centres at z 53-123 over α -45..+5) and most of idler 1 sit above it, open to fingers. Chains, sprockets and the wheel rim are open. The upper train stores 7.5 J at 3300 rpm (a shot carries 0.49 J) | §10; DFMEA row 4 | Model a -x gear cover and a wheel guard before the first spin |
+| 3 | **No guard.** The -x side plate stops at z 45.6, so idler 2 and the 16T (centres at z 53-123 over α -45..+5) and most of idler 1 sit above it, open to fingers. Fusion check: none of the 16T's tip circle and at most 6 of 36 points of idler 2's are behind the plate at any α; idler 1 is mostly covered only at α -45; the 96T's top arc is open. Chains, sprockets and the wheel rim are open. The upper train stores 7.5 J at 3300 rpm (a shot carries 0.49 J) | §10; DFMEA row 4 | Model a -x gear cover and a wheel guard before the first spin |
 | 4 | **Fits are drawn at nominal.** The idler pin holes are Ø8.0 for a Ø8.0 pin (build_v5.py:251), so there is no press fit. Two of the three meshes run through hood bearing seats with 0.1 mm slop per side, as large as the whole 0.10 mm centre-distance play. No coupon covers the pin hole, the Ø14 MR148ZZ pocket or the REX bores. A bad mesh means reprinting the 294 cm³ hood | build_v5.py:78, 251, 283 | Gear coupon covering all three mesh paths, at centre distance +0.0 / +0.1 / +0.2 |
 | 5 | **The docs and buy list are wrong for v5.** An order from `V4.md` would be 4 bearings short, 2 shafts 8 mm short with no upper shaft, standoffs 8 mm short, the wrong dowel, the wrong spacers, the e-clip grooves in the wrong place, and the whole gear train missing. There is no `V5.md` and `print-v5/` is not exported | §6 mismatch table | Write `V5.md` from the code, then export |
-| 6 | **v4 carry-overs are still open.** The wheel-to-hub bolts have only 1.5 mm to the hood and are not in the CAD, which can stop the build. The feed wheel only works at α -10 and above, and the v5 ball path against fixed parts at other hood angles has not been checked yet | V4.md:93-99; §10 | Measure the Rhino wheel and bolts first |
+| 6 | **v4 carry-overs are still open.** The wheel-to-hub bolts have only 1.5 mm to the hood and are not in the CAD, which can stop the build. The feed limits the hood angle: in v5 the ball path clears every fixed part from α -20 to +5, but from about α -22 down it runs into the feed Geckos (2449 mm³ at -30; at -45 also the feed shaft and spacers). So about 24 of the 50 deg can't be fed (v4 said -10; v4 checked only -30 and -45) | V4.md:93-99; §10 | Measure the Rhino wheel and bolts first. Keep the shot table at α -20 or above, or move the feed |
 | 7 | **The power sim does not model v5.** It assumes two motors, Ø24 can't be entered, and there is no 6:1 coupling. Added inertia is about +85% (1.7e-4 on 2.0e-4 kg·m²) | power-sim.html:74, 112, 120-135 | Add a one-motor coupled mode |
 | 8 | **CAD tooling traps.** `check_all_v5` neither zeroes the hood nor runs `sweep_v5`; run at the saved pose (α -20.2) it reports false overlaps. The hood-to-pinion motion link turns the wrong way (animation only) | build_v5.py:455; build_addons.py:684 | Zero the hood in the check, call the sweep, and flip the link sign |
 
@@ -78,13 +78,13 @@ Method: A analysis, I inspection (CAD), D demonstration, T test. Status: Pass / 
 | R-15 | Upper hub shall hold centrifugal stress with margin at least 2 | "no burst" | derived | A | 1.25 MPa at 27k, 1.8 at 32.4k (bound) against 20 MPa PETG (assumed): margin 16 / 11 | Pass |
 | R-16 | Upper-wheel unbalance load shall stay under 50% of the bearing design load | "vibration" | derived | A | e 0.1 mm (assumed): 27.6 N at 25.9k, 43 N at 32.4k against 60 N (assumed) | Pass to 4320 rpm |
 | R-17 | Spin-up to set speed in at most 2.5 s | "ready to shoot" | derived (assumed) | A | Upper train +63% inertia, driver +22%. About 1.4 s to 3295 rpm, 2.6 s to 4500 | Pass to 3295 |
-| R-18 | Wheel, gears and chains shall be enclosed before spin-up | "safe" | bench-test.md; FTC (confirm) | I | No guard in the CAD. The -x plate top is z 45.6 (measured plate z span 140.6 from z -95; matches the code), and idler 2 and the 16T are above it at every α. Not confirmed in Fusion. Stored energy 1.3 J at 1400, 7.5 J at 3295 | **Gap** |
+| R-18 | Wheel, gears and chains shall be enclosed before spin-up | "safe" | bench-test.md; FTC (confirm) | I | No guard in the CAD. The -x plate top is z 45.6 (measured plate z span 140.6 from z -95; matches the code), and idler 2 and the 16T are above it at every α. Confirmed in Fusion (plate z -95.0..45.6; 0 of 36 tip points of the 16T and at most 6 of 36 of idler 2 behind the plate, α -45..+5). Stored energy 1.3 J at 1400, 7.5 J at 3295 | **Gap** |
 | R-19 | No clash through -45..+5, clearance at least 0.5 mm (stops excepted) | "fits" | derived | I | sweep_v5: none. 0.06 at the designed stop; then 0.60, 0.70, 0.70 | Pass |
 | R-20 | Envelope at most 457 mm per axis | "fits robot" | static-shooter README:23 | I | x 199, y 241.9, z 227 mm at α 0. Mount ICD missing | Pass; ICD Gap |
 | R-21 | Every printed part fits a 256 × 256 bed | "printable" | v2 R-12 | I | Largest: side plates 241.9 × 140.6, hood 164.5 × 146.0 × 97.8 (294.2 cm³, needs support). STLs not exported | Pass (fit); Open (support, export) |
 | R-22 | Buy and print lists shall match the v5 CAD | "docs correct" | v2 R-17 | I | No V5.md; 13 mismatches with V4.md (§6) | **Fail** |
 | R-23 | Gear plane axial stack shall keep the gears off the hood and the plate | "no play" | build_v5.py:19-20, 136-137 | I, T | 0.7 to the hood face, 3.0 to the plate, pin end 1.0 to the plate. Printed tolerances not stacked | Open |
-| R-24 | Ball path shall clear fixed parts at every hood angle the shot table uses | "ball gets through" | V4.md:98 | I | ball_v5 covers α 0 only. v4: the feed wheel blocks the ball below α -10 (V4.md:98). The v5 multi-angle check did not finish (Fusion closed) | **Open** |
+| R-24 | Ball path shall clear fixed parts at every hood angle the shot table uses | "ball gets through" | V4.md:98 | I | Hood parts: ball_v5 (α-invariant, hood frame) clear. Fixed parts, v5 in Fusion: clear at α +5, 0, -10, -15, -20; touches the feed Geckos at -22 (0.8 mm³), 215 at -24, 2449 at -30; at -45 also the feed shaft and spacers. Feed column clear except the Geckos' designed grip (z -80..-48). The column-to-liner handoff at α ≠ 0 is not modelled | **Open** (pass at α -20 and above; needs the shot table's α range) |
 | R-25 | A v5 verification plan with pass criteria shall exist | "tested" | v2 R-21 | D | bench-test.md is for the turret rig | **Gap** |
 | R-26 | Motor at or below 80% of free speed | "no overload" | v2 R-18 | A | 80% = 4320 rpm; the gear and bearing caps govern first | Pass |
 
@@ -129,8 +129,8 @@ Not computed: Hertz wear, gear separation loads on the hood bearings, ball compl
 | 1 | Printed m1 gear teeth (16T, 44T, 40T; 5 mm) | Bending fatigue or fracture under the pinch load | 8 | 6 | 8 | 384 | H | At the 15 N cap: margin 2.3 static, 0.71-0.96 at 830-1326 rpm with the printed-gear Barth factor (§4). Measure the squeeze force; if above about 11-14 N, use a machined POM/steel 16T and wider or m1.25 idlers. No ball shots through printed gears until margin ≥ 1.5 |
 | 2 | Upper wheel and shaft imbalance | Vibration shakes the hood, loosens snap seats | 7 | 7 | 8 | 392 | H | Static-balance the hub (e 0.2 mm on the 37.5 g hub gives 47 N at 24k). Stepped spin test with a vibration check |
 | 3 | Printed m1 gears 96/44/40/16 | Wear or fusing at high pitch-line speed | 8 | 6 | 8 | 384 | H | Pitch line 16.6 m/s at 3300 rpm against 10 (assumed). Confirm PA12-CF on the Bambu, or machine/POM the 16T. Guarded no-load run at 1500 / 2000 rpm (mech lead + P) |
-| 4 | Gear train open on the -x side | Pinch or debris hazard | 9 | 5 | 6 | 270 | H | -x plate top z 45.6; idler 2 and the 16T are above it at every α (derived). Printed cover and a label before the first spin |
-| 5 | Feed wheel vs hood angle (v4) | No feed below α -10 | 7 | 6 | 6 | 252 | H | 35 of 50 deg have no feed. Check which α the shot table needs; limit in code or redesign the feed (P) |
+| 4 | Gear train open on the -x side | Pinch or debris hazard | 9 | 5 | 6 | 270 | H | -x plate top z 45.6; idler 2 and the 16T are above it at every α (confirmed in Fusion). Printed cover and a label before the first spin |
+| 5 | Feed wheel vs hood angle (v4) | No feed below about α -21 | 7 | 6 | 6 | 252 | H | v5 Fusion check: clear at -20, Geckos hit from -22, so about 24 of 50 deg have no feed. Check which α the shot table needs; limit in code or redesign the feed (P) |
 | 6 | Upper bearings, 4 × 1611 | Overheating or seat creep | 7 | 5 | 7 | 245 | H | dmN 0.26e6 at 24k. Get the vendor limit; no-load spin test at the cap |
 | 7 | Upper-shaft e-clips (they spin) | Clip lost at speed; shaft walks | 7 | 5 | 6 | 210 | H | About 3800 g at r 5.9 mm at 24k. Spin test; shaft collar if a clip walks |
 | 8 | Wheel-to-hub bolts (v4) | Stack doesn't fit (1.5 mm each side; bolts not in the CAD) | 8 | 5 | 5 | 200 | H | Measure the real Rhino wheel, hub and bolts **now** |
@@ -258,7 +258,7 @@ Not in the BOM: chain connecting links and a tool; the Rhino wheel-to-hub screws
 | K-6 | Upper wheel imbalance, TPU tread retention, spinning e-clips at 15-20k rpm | 3 | 4 | 12 | Balance the hub; define the tread; stepped spin test | Mech lead | Wobble, heat or a clip walking |
 | K-7 | Print schedule and process: 635 cm³ solid plus coupons; PA12-CF needs a hardened nozzle and drying; 2-3 reprints likely | 4 | 3 | 12 | Coupons first; slicer hours; POM or machined fallback | Mech lead | Coupon gate slips a week |
 | K-8 | Power sim and ballistics don't fit v5 (two motors, no coupling, +85% inertia, no Magnus term, k 0.42 table) | 5 | 2 | 10 | One-motor coupled sim; measure; add Magnus | Programmer | Bench differs from the sim by over 15% |
-| K-9 | Feed and ball path at low hood angles: the feed wheel blocks the path below α -10 (v4); the v5 path at other angles has not been checked | 3 | 3 | 9 | Check the shot table's α range; limit in code or move the feed | Programmer | The shot table needs α below -10 |
+| K-9 | Feed and ball path at low hood angles: in v5 the feed Geckos block the ball path from about α -22 down (clear at -20) | 3 | 3 | 9 | Check the shot table's α range; limit in code or move the feed | Programmer | The shot table needs α below -20 |
 | K-10 | Hood hold under the shot pulse (signed 1-3 N·m, upper case 8 N·m against 4.18) | 2 | 3 | 6 | Measure hood deflection on the first shots | Mech lead | Deflection over 1 deg |
 
 ## 8. PDR / CDR checklist
@@ -318,9 +318,19 @@ Not in the BOM: chain connecting links and a tool; the Rhino wheel-to-hub screws
   - Idler 1 pin to the -x plate 1.00; hood to the +x plate 1.00; bearings to the hub / Rhino 1.50.
   - Spacers 2.15 at +5; idler 1 e-clip to the plate 2.20; feed backstop 2.58 at -30; idler 1 shim to the plate 2.90; bearing D to the +x plate 3.00.
 - **Motion link:** at hood α -20.2 the link puts the pinion at -92.77 deg (5.65 mm³ into the hood). Rotating the pinion by +185.54 deg gives 0.0, so the link sign is reversed. The parts themselves are fine.
-- **Guard coverage (-x plate against the gear tip circles):** not completed (Fusion closed while this check ran). Derived instead: plate z span 140.6 (measured) from z -95, giving a top at z 45.6, which matches the code (guide-pin circle r 8 at z 37.6). Hood gear centres at α 0: idler 1 z 66.6, idler 2 z 108.6, 16T z 120.0; at α -45: z 31.7, 63.3, 53.1; the 16T rises to z 123.4 at α +5. So idler 2 and the 16T are never behind the plate, and idler 1 is behind it only near α -45, where the sweep finds its pin 1.0 mm from the plate. **Confirm in Fusion**
-- **Ball path against fixed parts at α -45 / -30 / -15 / -10 / 0 / +5, and up the feed column:** not completed (Fusion closed while it ran). Rerun with the hood zeroed: `ball_feed_v4` plus a world ball path from LINER_TH[0] to UW_TH + 4 and 15 mm of flight at each α
-- **Fusion state:** Fusion stopped running during the last (long) check. The saved v1 should be unaffected, because the only change after the save was zeroing the hood joint and putting it back. **Not verified:** Fusion was not reopened, and a second `save` after the first save still reported version 1.
+- **Guard coverage (-x plate against the gear tip circles), rerun in Fusion after reopening:** the plate spans x -95.3..-89.0, z -95.0..45.6. Points on each tip circle (36 per gear) were tested for being behind the plate, seen from -x:
+  - 16T (tip r 9.1): 0/36 at every α from -45 to +5.
+  - Idler 2 (tip r 20.9): 6/36 at α -45, 0/36 from -30 up.
+  - Idler 1 (tip r 23.0): 24/36 at -45, 16 at -30, 12 at -20, 6 at -10, 0 at 0 and +5.
+  - 96T driver (tip r 49.0): 26/36; the top arc (60-120°, z 42-49) and a strip at 150-170° are open.
+  - Gear centres as derived: idler 1 z 66.6, idler 2 z 108.6, 16T z 120.0 at α 0; z 31.7, 63.3, 53.1 at α -45; the 16T reaches z 123.4 at α +5.
+- **Ball path against fixed parts, rerun in Fusion with the hood zeroed:** a Ø71.1 ball on r 82.05 from hood θ -2 (LINER_TH[0]) to 73.5 (UW_TH + 4), then 150 mm of straight flight, rotated to each α. The hood and flywheel are left out (ball_v5 covers them).
+  - Clear at α +5, 0, -10, -15, -20.
+  - Feed Geckos at the liner entry: 0.8 mm³ at -22, 215 at -24, 769 at -26, 1536 at -28, 2449 at -30.
+  - At -45: Geckos 10070 mm³, the 158.5 feed shaft 2302, and the 42 / 35.5 mm feed spacers 303 each.
+  - `ball_feed_v4` (feed column, z -110..-15): only the two Geckos, at z -80..-48, which is their designed grip.
+  - Not modelled: the handoff from the column into the liner at α ≠ 0.
+- **Fusion state, reopened 2026-12-06:** the document shows version 3 (so the later saves did register), saved, with no pending changes, all timeline items healthy, 96 bodies, hood at 20.2. A script that zeroed the joint and ran checks in one call timed out and left the hood at 23.18; zeroing it in its own call worked. After the checks the hood was put back to 20.2 (pinion -92.77). The document was left open with that joint change unsaved.
 - **Printed parts (cm³; bounding box in mm, not laid flat):**
   - hood 294.20 (164.5 × 146.0 × 97.8); side plate -x 99.51 (241.9 × 140.6 × 6.3); side plate +x 73.21; feed backstop 69.41; 96T 35.84 (Ø98 × 6.5); upper hub 29.49 (74.4 × Ø24); pinion 8.50; 44T 6.79; wheel sleeve 6.23; 40T 5.41; motor sleeve 5.24; 16T 0.80.
   - Overall envelope at α 0: 199 × 241.9 × 227 mm.
