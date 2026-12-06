@@ -13,7 +13,10 @@
 #   - Gear strength is NOT shown (5 mm face at m1.5 is only 3.3 m); see review/design-review-v5.md and the
 #     gear-alternatives comparison.
 #   - Guide pin moves from hood 20 to 10 deg (r 110) so idler 2 clears the groove end; see PIN_TH below.
-#   - Gear cover: not in this layout.
+#   - Gear cover: a printed case screwed to the hood -x face (rides with the hood), face x -90.5..-88.9, wall to
+#     -80.3. To fit it the -x frame moves out COVER_E 2.9 more (DELTA 10.9): plate inner face -91.9, longer shafts,
+#     standoffs and dowel, motor sleeve collar moves. The hood -x wall grows in-plane to back the case from +x.
+#     Concept study: three concepts, adversarially checked; this one is the only one that closes every alpha.
 # Builds into its OWN new Fusion document (attribute sv6). Never touches `shooter v5`, `shooter v4` or `shooter v2`.
 #
 # In Fusion:  g = {}; exec(open(r'...\build_v6.py', encoding='utf-8').read(), g)
@@ -25,6 +28,8 @@
 import math
 
 V6_DIR = r'C:\Users\Adamh\OneDrive\Desktop\FTC-Robot\Mechanical\shooter-v2'
+COVER_E = 2.9                                   # extra -x frame shift for the gear case (DELTA 8 -> 10.9), user's pick
+DELTA_OVERRIDE = 8.0 + COVER_E                  # read by build_v5.py at exec time
 try:
     import adsk.core, adsk.fusion
     exec(open(V6_DIR + r'\build_v5.py', encoding='utf-8').read(), globals())
@@ -34,7 +39,8 @@ except ImportError:                             # plain Python: the constants th
     D2R = math.pi / 180
     LINER_R_IN, LINER_R_OUT, LINER_TH, WHEEL_R = 116.1, 120.0, (-2.0, 62.0), 48.0
     RIB_X, RIB_R = [(-53.0, -49.0), (-15.0, -11.0)], 124.0
-    SIDE_R_M, SIDE_R_P, SIDE_TH_M, SIDE_TH = 120.0, 121.5, (-2.0, 86.0), (-2.0, 76.0)
+    SIDE_R_M, SIDE_R_P, SIDE_TH = 120.0, 121.5, (-2.0, 76.0)
+    HUB_R, SIDE_M = 20.0, (-80.3, -69.5)
     PIN_R, PIN_TH, HOOD_LIMITS, PIN_D = 110.0, 20.0, (-45.0, 5.0), 4.0     # v4/v5 values (build_v4 overrides addons)
     PIN_C, PINION_R, MOD = (150.88, -6.49), 27.0, 2.0
     BALL_D, LANE_C = 71.1, -32.0
@@ -74,6 +80,25 @@ EAR_R0 = 112.0                                  # ear from inside the side walls
 # groove is 5..55 deg; the pin is pressed in the -x plate, so the plate hole and boss move with it.
 PIN_TH = 10.0
 GUIDE_PIN = polar(PIN_R, PIN_TH)
+
+# ---------------- gear case (hood-mounted cover) and the hood growth that backs it ----------------
+COVER_FACE = (-90.5, -88.9)                     # 1.6 face; 1.4 to the plate (-91.9), 0.9 to the idler pin ends
+COVER_WALL = (COVER_FACE[1], -80.3)             # 2.0 wall standing on the hood -x face
+COVER_GAP, COVER_T = 1.5, 2.0                   # tip to wall, wall thickness
+COVER_HOLE_D = 13.0                             # round the Ø10 flywheel spacer (spins): 1.5 radial
+COVER_BOSS_D, COVER_SCREW_D, COVER_CSK = 8.0, 3.4, (6.5, 1.7)   # M3x16 countersunk into heat-set inserts
+COVER_BOSSES = [(-8.85, 38.09), (31.67, 22.94), (5.70, 81.81), (44.63, 73.27), (31.44, 134.33), (59.61, 116.77)]
+INSERT_HOLE = (4.0, 6.5)                        # Ø4 x 6.5 deep from the hood -x face
+SIDE_TH_M = (-2.0, 90.0)                        # -x wall sector to 90 deg (was 86)
+HOOD_GROW = [(20.0, 90.0, 86.0, 110.0),         # idler 1 flank, full wall thickness: r0, r1, deg0, deg1
+             (118.0, 143.0, 57.0, 90.0)]        # idler 2 / bosses S4, S5 flank
+DRIVER_RING = (20.0, 36.2, 3.0)                 # full-circle ring r 20..36.2 behind the driver, x -80.3..-77.3
+UW_LOBE_D = 32.0                                # wheel lobe and ear 32 wide (was 24): backs the 14T part of the case
+
+
+def cover_circles(extra):
+    """(centre, radius) per gear: tip + extra."""
+    return [(G_C[n], _ra(n) + extra) for n in ('driver', 'idler 1', 'idler 2', 'wheel')]
 
 
 def _rp(n):
@@ -207,13 +232,73 @@ def check_layout_v6():
     return '\n'.join(out)
 
 
+def _hood_face_has(p):
+    """True if hood-frame point p (y, z) is backed by hood material on the -x face plane (x -80.3)."""
+    r, t = math.hypot(*p), math.degrees(math.atan2(p[1], p[0]))
+    if r <= DRIVER_RING[1]:
+        return True                                          # hub + driver ring
+    if r <= SIDE_R_M and SIDE_TH_M[0] <= t <= SIDE_TH_M[1]:
+        return True
+    if any(r0 <= r <= r1 and a0 <= t <= a1 for r0, r1, a0, a1 in HOOD_GROW):
+        return True
+    wc = G_C['wheel']
+    if math.dist(p, wc) <= UW_LOBE_D / 2:
+        return True
+    u = (math.cos(UW_TH * D2R), math.sin(UW_TH * D2R))
+    along, across = p[0] * u[0] + p[1] * u[1], -p[0] * u[1] + p[1] * u[0]
+    return EAR_R0 <= along <= UW_R and abs(across) <= UW_LOBE_D / 2
+
+
+def _case_dist(p):
+    """Distance from p to the case footprint (outer circles + bosses); <= 0 inside."""
+    shapes = cover_circles(COVER_GAP + COVER_T) + [(b, COVER_BOSS_D / 2) for b in COVER_BOSSES]
+    return min(math.dist(p, c) - r for c, r in shapes)
+
+
+def check_cover_v6():
+    """Offline: case backed by the hood face from +x, boss and wall clearances to the teeth, and in-plane clearance
+    of the case to every fixed part that crosses its x range over the hood travel."""
+    out = []
+    outer = cover_circles(COVER_GAP + COVER_T)
+    ys = [c[0] - r for c, r in outer] + [c[0] + r for c, r in outer]
+    zs = [c[1] - r for c, r in outer] + [c[1] + r for c, r in outer]
+    pts = [(y / 2, z / 2) for y in range(int(2 * min(ys)) - 2, int(2 * max(ys)) + 3)
+           for z in range(int(2 * min(zs)) - 2, int(2 * max(zs)) + 3)]
+    inside = [p for p in pts if _case_dist(p) <= 0]
+    bare = [p for p in inside if not _hood_face_has(p)]
+    out.append(f'case footprint {len(inside)} pts at 0.5 mm: {len(bare)} not backed by the hood face'
+               + (f' (e.g. {bare[:4]})' if bare else ''))
+    out.append(f'case span y {min(ys):.1f}..{max(ys):.1f}, z {min(zs):.1f}..{max(zs):.1f}')
+    for i, b in enumerate(COVER_BOSSES):
+        cl = min(math.dist(b, G_C[n]) - COVER_BOSS_D / 2 - _ra(n) for n in G_C)
+        out.append(f'boss S{i} {b}: clearance to nearest tooth tip {cl:.2f}')
+    # fixed parts crossing the case x range, world (y, z, radius); hood frame = world rotated by -alpha
+    fixed = [('guide pin', GUIDE_PIN, PIN_D / 2), ('feed spacer', (33.5, -63.73), 5.0),
+             ('front standoff', (-42.0, -45.0), 6.93), ('rear standoff', (130.53, -39.0), 6.93),
+             ('flywheel spacer (inside the hole)', (0.0, 0.0), 5.0)]
+    for nm, (wy, wz), rr in fixed:
+        worst = (1e9, 0)
+        for al in range(int(HOOD_LIMITS[0]), int(HOOD_LIMITS[1]) + 1):
+            c, s = math.cos(-al * D2R), math.sin(-al * D2R)
+            p = (wy * c - wz * s, wy * s + wz * c)
+            d = (COVER_HOLE_D / 2 - rr) if nm.startswith('flywheel') else _case_dist(p) - rr
+            worst = min(worst, (d, al))
+        out.append(f'case to {nm}: {worst[0]:.2f} at alpha {worst[1]}')
+    return '\n'.join(out)
+
+
 if not FUSION:
     print(layout_v6())
     print(check_layout_v6())
+    print(check_cover_v6())
 
 # ---------------- Fusion builders (v6 overrides) ----------------
 if FUSION:
     G_PH = _phases()
+    # the -x frame moved COVER_E further out (build_v5 applied DELTA 10.9); fix the absolute x values that don't follow
+    SLEEVE_COLLAR = (4.0 - COVER_E, 14.5 - COVER_E, 41.0, 37.95)   # 10.5 on the motor body again (motor ends 11.6)
+    SLEEVE_END = (SLEEVE_COLLAR[1], PLATE_PX[0], 41.0, 30.0)
+    GUIDE_PIN_X = (PLATE_MX[1] - 4.9, -78.8)                        # Ø4 x 18 dowel, 4.9 into the plate and boss
 
     def guard():
         if not design.attributes.itemByName('sv6', 'doc'):
@@ -250,6 +335,11 @@ if FUSION:
         poly(s, arc_pts(0, 0, HUB_R, a1m, a0m + 2 * math.pi, 48) + arc_pts(0, 0, SIDE_R_M, a0m, a1m, 60))
         hood = ext_op(comp, s, SIDE_M[1] - SIDE_M[0], NEW, name='Hood (printed)')
         join(comp, hood, *SIDE_M, lobe)
+        for r0, r1, d0, d1 in HOOD_GROW:                       # in-plane growth that backs the gear case
+            join(comp, hood, *SIDE_M, lambda s: poly(s, arc_pts(0, 0, r1, d0 * D2R, d1 * D2R, 24) +
+                                                     arc_pts(0, 0, r0, d1 * D2R, d0 * D2R, 24)))
+        join(comp, hood, SIDE_M[0], SIDE_M[0] + DRIVER_RING[2],
+             lambda s: (circle(s, 0, 0, 2 * DRIVER_RING[1]), circle(s, 0, 0, 2 * DRIVER_RING[0])), annulus)
         a0, a1 = LINER_TH[0] * D2R, LINER_TH[1] * D2R
         inner = []
         for i in range(61):
@@ -283,6 +373,8 @@ if FUSION:
             pick=lambda p: p.areaProperties().area * 100 < 1000)
         for n in ('idler 1', 'idler 2'):
             cut(comp, hood, SIDE_M[0], IDLER_PIN_X[1], lambda s: circle(s, *G_C[n], 8.0))
+        cut(comp, hood, SIDE_M[0], SIDE_M[0] + INSERT_HOLE[1],
+            lambda s: [circle(s, by, bz, INSERT_HOLE[0]) for by, bz in COVER_BOSSES])   # M3 heat-set inserts
         snap_seat(comp, hood, SIDE_M[0], SIDE_M[1], SEAT_D, FACE_M_BED, FACE_M_LANE)
         snap_seat(comp, hood, SIDE_P[0], SIDE_P[1], SEAT_D, FACE_P_LANE, FACE_P_OUT)
         snap_seat(comp, hood, SIDE_M[0], SIDE_M[1], SEAT_D, FACE_M_BED, FACE_M_LANE, wy, wz)
@@ -293,6 +385,46 @@ if FUSION:
             bearing(comp, spec, f'Bearing 1611-0514-4008 hood {n}')
         one_body(comp, 5)
         build_upper_v6(comp)
+        build_cover_v6(comp)
+
+    def build_cover_v6(comp):
+        """Printed gear case: union of tip+3.5 circles and the six bosses, cavity tip+1.5, face 1.6, Ø13 spacer hole."""
+        outer = cover_circles(COVER_GAP + COVER_T)
+        s = sketch_at(comp, COVER_FACE[0])
+        for (cy, cz), r in outer:
+            circle(s, cy, cz, 2 * r)
+        for by, bz in COVER_BOSSES:
+            circle(s, by, bz, COVER_BOSS_D)
+        c = ext_op(comp, s, COVER_WALL[1] - COVER_FACE[0], NEW, pick=lambda p: True,
+                   name='Cover, gear train (printed, 6x M3x16 csk)')
+        n_new = comp.bRepBodies.count
+        if n_new != 27:                                         # 26 hood bodies + the case, as one body
+            raise RuntimeError(f'case extruded into {n_new - 26} bodies')
+        cut(comp, c, COVER_WALL[0], COVER_WALL[1],
+            lambda s: [circle(s, cy, cz, 2 * r) for (cy, cz), r in cover_circles(COVER_GAP)])
+        cut(comp, c, COVER_FACE[0], COVER_FACE[1], lambda s: circle(s, 0, 0, COVER_HOLE_D))
+        cut(comp, c, COVER_FACE[0], COVER_WALL[1],
+            lambda s: [circle(s, by, bz, COVER_SCREW_D) for by, bz in COVER_BOSSES])
+        cut(comp, c, COVER_FACE[0], COVER_FACE[0] + COVER_CSK[1],
+            lambda s: [circle(s, by, bz, COVER_CSK[0]) for by, bz in COVER_BOSSES])   # head recess (csk drawn as cbore)
+        expect_x(c, COVER_FACE[0], COVER_WALL[1])
+        return c
+
+    def cover_check_v6():
+        """Case against every other hood body (static, so overlap must be 0) and its closest approaches."""
+        mm = app.measureManager
+        cov = _hb('Cover, gear train')
+        rows = []
+        for b in occ_by_name('Hood').bRepBodies:
+            if b == cov:
+                continue
+            v = _vol(cov, b)
+            d = mm.measureMinimumDistance(cov, b).value * 10
+            if v > 0.001 or d < 3.0:
+                rows.append((d, v, b.name))
+        for d, v, n in sorted(rows):
+            print(f'  {d:5.2f} mm  overlap {v:.3f} mm3  {n}')
+        print('case volume cm3', round(cov.physicalProperties.volume, 1), 'span', span(cov))
 
     def build_upper_v6(comp):
         wy, wz = G_C['wheel']
@@ -388,6 +520,7 @@ if FUSION:
 
     PRINTS_V6 = [('Hood', 'Hood (printed)', 'hood.stl'),
                  ('Hood', 'Upper wheel', 'upper-wheel-hub.stl'),
+                 ('Hood', 'Cover, gear train', 'gear-cover.stl'),
                  ('Hood', gear_name('idler 1'), 'gear-33T-m1p5-idler-1.stl'),
                  ('Hood', gear_name('idler 2'), 'gear-33T-m1p5-idler-2.stl'),
                  ('Hood', gear_name('wheel'), 'gear-14T-m1p5-wheel.stl'),

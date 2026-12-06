@@ -16,7 +16,8 @@ V5_DIR = r'C:\Users\Adamh\OneDrive\Desktop\FTC-Robot\Mechanical\shooter-v2'
 exec(open(V5_DIR + r'\build_v4.py').read(), globals())
 
 # ---------------- -x frame moves out by DELTA ----------------
-DELTA = 8.0                                     # gears 5 wide at x -86..-81, idler pins end -88, plate inner face -89
+DELTA = globals().get('DELTA_OVERRIDE', 8.0)    # gears 5 wide at x -86..-81, idler pins end -88, plate inner face -89
+                                                # (build_v6.py sets DELTA_OVERRIDE before exec to make room for its cover)
 
 
 def _sx(r):
