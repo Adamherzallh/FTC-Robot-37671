@@ -35,22 +35,22 @@ expected exit V 5.2-7.0 m/s (README). v2 table 2455-3316 rpm was single-wheel k=
  Fusion measured at 69.5 deg: 124.4 mm3 (matches depth ~1.4-1.5 mm: the ball centre sits mid-gap, so each wheel takes half of the 3.0 mm)
  contact chord (1.5 mm = wheel's half of the 3 mm squeeze, ball centred between wheels, A) 10.4 mm
  Fusion overlap profile 63.5/66.5/69.5/72.5 deg = 4/78/124/78 mm3 at path r 82.05: 3 deg step = 4.3 mm; >40 mm3 over ~ 8-9 deg ~ 12 mm
- V 5.2: v_f 4.95, impulse time 2.9 ms, Ft(wheel) 13.8 N; mu*N 15 N -> margin 1.08; at N60/mu0.7: 3.03
- V 7.0: v_f 6.67, impulse time 2.1 ms, Ft(wheel) 25.1 N; mu*N 15 N -> margin 0.60; at N60/mu0.7: 1.67
+ V 5.2: v_f 4.95, impulse time 2.9 ms, Ft(wheel) 18.7 N; mu*N 15 N -> margin 0.80; at N60/mu0.7: 2.25
+ V 7.0: v_f 6.67, impulse time 2.1 ms, Ft(wheel) 33.9 N; mu*N 15 N -> margin 0.44; at N60/mu0.7: 1.24
 
-4) GEAR BENDING (Lewis x Barth), Ft along the train = Ft_wheel*12/8 (16T pitch r 8 mm); worst V 7.0
- Ft_wheel 25.1 N -> tangential at gears 37.6 N, pitch-line 6.7 m/s at V=7 (fly 1326 rpm)
-  16T: sigma 41.1 MPa, margin vs 25 MPa = 0.61
-  44T: sigma 39.7 MPa, margin vs 25 MPa = 0.63
-  40T: sigma 40.5 MPa, margin vs 25 MPa = 0.62
-  96T: sigma 35.5 MPa, margin vs 25 MPa = 0.70
+4) GEAR BENDING (Lewis x Barth 'cut'), gear force = FG_FRAC x Ft_wheel (no-slip force; above mu*N the wheel slips, see 9); worst V 7.0
+ Ft_wheel 33.9 N -> tangential at gears 33.9 N, pitch-line 6.7 m/s at V=7 (fly 1326 rpm)
+  16T: sigma 48.1 MPa, margin vs 25 MPa = 0.52
+  44T: sigma 35.7 MPa, margin vs 25 MPa = 0.70
+  40T: sigma 36.5 MPa, margin vs 25 MPa = 0.69
+  96T: sigma 32.0 MPa, margin vs 25 MPa = 0.78
  at the flywheel rpm cap 4500 (v_f 22.6 m/s) with the same 7 m/s-shot force (force is set by the ball, speed only raises Kv):
-  16T: sigma 92.4 MPa, margin 0.27
-  44T: sigma 89.2 MPa, margin 0.28
-  96T: sigma 79.8 MPa, margin 0.31
+  16T: sigma 108.2 MPa, margin 0.23
+  44T: sigma 80.4 MPa, margin 0.31
+  96T: sigma 71.9 MPa, margin 0.35
  spin-up (stall) case: upper wheel share of motor torque
  I upper wheel+shaft 2.98e-06 (hub 2.70e-06, shaft 2.80e-07) kg m2; reflected x36 = 1.08e-04; idlers 9.40e-06+7.49e-06; total reflected 1.25e-04 = 63% of flywheel inertia
- worst torque share into the train at stall 0.055 Nm -> 1.2 N at the gears (vs 38 N at a pinch)
+ worst torque share into the train at stall 0.055 Nm -> 1.2 N at the gears (vs 34 N at a pinch)
 
 5) SPIN-UP ENERGY AND TIME
  fly 1400: E upper(+16T) 1.17 J, idlers 0.18 J, flywheel 2.1 J | spin-up (torque taper, no drag) 0.24 s -> 0.38 s (+63%)
@@ -70,9 +70,9 @@ expected exit V 5.2-7.0 m/s (README). v2 table 2455-3316 rpm was single-wheel k=
   idler2             16.2 g at r 110.3 mm
  total moving mass 274 g (excl. hood bearings on axis); CG (50.7,75.0) mm; max gravity torque 0.243 Nm
  servo stall 0.91 Nm x 4.59 = 4.18 Nm at hood; gravity margin 17.2; at 50% of stall (A, continuous hold) 8.6
- shot reaction on hood: liner friction 1.74 Nm (N30,mu.5) / 4.88 (N60,mu.7); upper-wheel net |2.91 (ball) - 1.81 (driver)| = 1.11 Nm (sign assumed opposing; sum 4.72)
-  nominal, net: hood torque 3.09 Nm; margin vs stall cap 1.35; vs 50% 0.68
-  worst, sum: hood torque 9.84 Nm; margin vs stall cap 0.42; vs 50% 0.21
+ shot reaction on hood: liner friction 1.74 Nm (N30,mu.5) / 4.88 (N60,mu.7); upper-wheel net |3.94 (ball) - 1.63 (driver)| = 2.31 Nm (sign assumed opposing; sum 5.56)
+  nominal, net: hood torque 4.29 Nm; margin vs stall cap 0.97; vs 50% 0.49
+  worst, sum: hood torque 10.68 Nm; margin vs stall cap 0.39; vs 50% 0.20
  servo pinion force at stall 33.7 N: pinion 27T m2 b4 sigma 12.1 MPa; ring 124T b12 3.1 MPa; allowable 25
 
 7) CENTRIFUGAL STRESS, printed hub (annular disc, nu 0.35 A)
@@ -89,16 +89,35 @@ expected exit V 5.2-7.0 m/s (README). v2 table 2455-3316 rpm was single-wheel k=
  fly 6000: 30.2 m/s margin 0.33
  fly rpm at limit: 1989 ; at margin 1.5: 1326
 
-9) GEAR FORCE CAPPED BY FRICTION (physical limit: Ft <= mu*N)
- mu .5, N 30: gear force 22.5 N 16T v_f 6.7: 24.6 MPa margin 1.02
- mu .5, N 30: gear force 22.5 N 16T v_f 22.6: 55.2 MPa margin 0.45
- mu .5, N 30: gear force 22.5 N 44T v_f 6.7: 23.8 MPa margin 1.05
- mu .5, N 30: gear force 22.5 N 44T v_f 22.6: 53.3 MPa margin 0.47
- mu .5, N 30: gear force 22.5 N 96T v_f 6.7: 21.3 MPa margin 1.18
- mu .5, N 30: gear force 22.5 N 96T v_f 22.6: 47.7 MPa margin 0.52
- mu .7, N 60: gear force 63.0 N 16T v_f 6.7: 68.9 MPa margin 0.36
- mu .7, N 60: gear force 63.0 N 16T v_f 22.6: 154.6 MPa margin 0.16
- mu .7, N 60: gear force 63.0 N 44T v_f 6.7: 66.6 MPa margin 0.38
- mu .7, N 60: gear force 63.0 N 44T v_f 22.6: 149.3 MPa margin 0.17
- mu .7, N 60: gear force 63.0 N 96T v_f 6.7: 59.5 MPa margin 0.42
- mu .7, N 60: gear force 63.0 N 96T v_f 22.6: 133.5 MPa margin 0.19
+9) GEAR FORCE CAPPED BY FRICTION (the wheel slips above mu*N, so gear force <= FG_FRAC x mu*N)
+   allowable 25 MPa (A); idlers see fully reversed bending -> x0.7 on their allowable (A); b: 16T 5, others 5
+ Kv cut  mu .5, N 30: F 15.0 N, fly  830 rpm (v  4.2): margins 16T 1.46, 44T 1.38, 40T 1.35, 96T 2.20
+ Kv cut  mu .5, N 30: F 15.0 N, fly 1326 rpm (v  6.7): margins 16T 1.17, 44T 1.11, 40T 1.08, 96T 1.77
+ Kv cut  mu .5, N 30: F 15.0 N, fly 1500 rpm (v  7.5): margins 16T 1.10, 44T 1.04, 40T 1.01, 96T 1.66
+ Kv cut  mu .5, N 30: F 15.0 N, fly 2000 rpm (v 10.1): margins 16T 0.93, 44T 0.87, 40T 0.86, 96T 1.40
+ Kv cut  mu .5, N 30: F 15.0 N, fly 2455 rpm (v 12.3): margins 16T 0.81, 44T 0.77, 40T 0.75, 96T 1.22
+ Kv cut  mu .5, N 30: F 15.0 N, fly 3295 rpm (v 16.6): margins 16T 0.66, 44T 0.62, 40T 0.61, 96T 1.00
+ Kv cut  mu .7, N 60: F 42.0 N, fly  830 rpm (v  4.2): margins 16T 0.52, 44T 0.49, 40T 0.48, 96T 0.78
+ Kv cut  mu .7, N 60: F 42.0 N, fly 1326 rpm (v  6.7): margins 16T 0.42, 44T 0.40, 40T 0.39, 96T 0.63
+ Kv cut  mu .7, N 60: F 42.0 N, fly 1500 rpm (v  7.5): margins 16T 0.39, 44T 0.37, 40T 0.36, 96T 0.59
+ Kv cut  mu .7, N 60: F 42.0 N, fly 2000 rpm (v 10.1): margins 16T 0.33, 44T 0.31, 40T 0.31, 96T 0.50
+ Kv cut  mu .7, N 60: F 42.0 N, fly 2455 rpm (v 12.3): margins 16T 0.29, 44T 0.27, 40T 0.27, 96T 0.44
+ Kv cut  mu .7, N 60: F 42.0 N, fly 3295 rpm (v 16.6): margins 16T 0.24, 44T 0.22, 40T 0.22, 96T 0.36
+ Kv cut: weakest-gear margin falls below 1.5 at about 630 rpm (nominal cap 15 N)
+ Kv cut: weakest-gear margin falls below 1.0 at about 1550 rpm (nominal cap 15 N)
+ Kv cast mu .5, N 30: F 15.0 N, fly  830 rpm (v  4.2): margins 16T 1.04, 44T 0.98, 40T 0.96, 96T 1.56
+ Kv cast mu .5, N 30: F 15.0 N, fly 1326 rpm (v  6.7): margins 16T 0.77, 44T 0.73, 40T 0.71, 96T 1.16
+ Kv cast mu .5, N 30: F 15.0 N, fly 1500 rpm (v  7.5): margins 16T 0.71, 44T 0.67, 40T 0.65, 96T 1.07
+ Kv cast mu .5, N 30: F 15.0 N, fly 2000 rpm (v 10.1): margins 16T 0.57, 44T 0.54, 40T 0.53, 96T 0.86
+ Kv cast mu .5, N 30: F 15.0 N, fly 2455 rpm (v 12.3): margins 16T 0.49, 44T 0.46, 40T 0.45, 96T 0.73
+ Kv cast mu .5, N 30: F 15.0 N, fly 3295 rpm (v 16.6): margins 16T 0.38, 44T 0.36, 40T 0.35, 96T 0.58
+ Kv cast mu .7, N 60: F 42.0 N, fly  830 rpm (v  4.2): margins 16T 0.37, 44T 0.35, 40T 0.34, 96T 0.56
+ Kv cast mu .7, N 60: F 42.0 N, fly 1326 rpm (v  6.7): margins 16T 0.28, 44T 0.26, 40T 0.25, 96T 0.41
+ Kv cast mu .7, N 60: F 42.0 N, fly 1500 rpm (v  7.5): margins 16T 0.25, 44T 0.24, 40T 0.23, 96T 0.38
+ Kv cast mu .7, N 60: F 42.0 N, fly 2000 rpm (v 10.1): margins 16T 0.20, 44T 0.19, 40T 0.19, 96T 0.31
+ Kv cast mu .7, N 60: F 42.0 N, fly 2455 rpm (v 12.3): margins 16T 0.17, 44T 0.16, 40T 0.16, 96T 0.26
+ Kv cast mu .7, N 60: F 42.0 N, fly 3295 rpm (v 16.6): margins 16T 0.14, 44T 0.13, 40T 0.13, 96T 0.21
+ Kv cast: weakest-gear margin falls below 1.5 at about 320 rpm (nominal cap 15 N)
+ Kv cast: weakest-gear margin falls below 1.0 at about 780 rpm (nominal cap 15 N)
+ cast Kv, margin 1.5 at 1326 rpm needs gear force <= 7.1 N, i.e. squeeze N <= 14 N at mu 0.5
+ cast Kv, margin 1.5 at 2000 rpm needs gear force <= 5.3 N, i.e. squeeze N <= 11 N at mu 0.5

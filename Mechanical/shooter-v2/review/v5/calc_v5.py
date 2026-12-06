@@ -25,8 +25,11 @@ def Y(n):
     for a,b in zip(ks,ks[1:]):
         if a<=n<=b: return LEWIS[a]+(LEWIS[b]-LEWIS[a])*(n-a)/(b-a)
     return LEWIS[ks[-1]]
-def lewis(Ft,b,m,n,v): # mm units in, Pa out; Barth dynamic factor (A)
-    return Ft/(b*1e-3*m*1e-3*Y(n))*(6.1+v)/6.1
+KV={'cut':6.1,'cast':3.05}   # Barth: (c+v)/c; 'cut' = accurately cut/milled gears, 'cast' = commercial/cast, the closer match for printed gears
+def lewis(Ft,b,m,n,v,kv='cut'): # mm units in, Pa out; Barth dynamic factor (A)
+    c=KV[kv]; return Ft/(b*1e-3*m*1e-3*Y(n))*(c+v)/c
+B16=5.0     # 16T face width = GEAR_X span (5 mm); the 1.5 mm boss is below the root circle and carries no teeth
+FG_FRAC=1.0 # gear force / wheel force, dynamic split (chk_review.py); a static torque balance gives 12/8 = 1.5
 print("K =",round(K,3),"ratio",RATIO)
 print("\n1) SPEEDS  (v_f = flywheel rim; upper rim = 1.5 v_f; upper rpm = 6 x)")
 print("fly rpm | upper rpm | v_f m/s | upper rim m/s | idler1 rpm | idler2 rpm | 16T pitch-line m/s")
@@ -64,20 +67,21 @@ d=1.5e-3; Reff=1/(1/Rb+1/Rw); chord=2*math.sqrt(2*d*Reff); print(f" contact chor
 print(" Fusion overlap profile 63.5/66.5/69.5/72.5 deg = 4/78/124/78 mm3 at path r 82.05: 3 deg step = 4.3 mm; >40 mm3 over ~ 8-9 deg ~ 12 mm")
 Ib=I_BALL_F*M_BALL*Rb**2
 def pinch(V):
-    vf=V/(EFF*1.25); u=1.5*vf; v0=0.42*vf; om=(u-vf)/BALL_D
+    vf=V/(EFF*1.25); u=1.5*vf; v0=0.42*vf
+    om=(u-vf)/BALL_D + v0/Rb   # spin change: from rolling backspin on the liner (v0/Rb) to the final topspin
     Ju=(M_BALL*(V-v0)+Ib*om/Rb)/2; tc=chord/((V+v0)/2); Ft=Ju/tc
     return vf,Ft,tc
 for V in (5.2,7.0):
     vf,Ft,tc=pinch(V)
     print(f" V {V}: v_f {vf:.2f}, impulse time {tc*1e3:.1f} ms, Ft(wheel) {Ft:.1f} N; mu*N {MU*N_NOM:.0f} N -> margin {MU*N_NOM/Ft:.2f}; at N60/mu0.7: {0.7*60/Ft:.2f}")
-print("\n4) GEAR BENDING (Lewis x Barth), Ft along the train = Ft_wheel*12/8 (16T pitch r 8 mm); worst V 7.0")
-vf,Ft,tc=pinch(7.0); Fg=Ft*(UW_D/2)/0.008
+print("\n4) GEAR BENDING (Lewis x Barth 'cut'), gear force = FG_FRAC x Ft_wheel (no-slip force; above mu*N the wheel slips, see 9); worst V 7.0")
+vf,Ft,tc=pinch(7.0); Fg=Ft*FG_FRAC
 v=vf; print(f" Ft_wheel {Ft:.1f} N -> tangential at gears {Fg:.1f} N, pitch-line {v:.1f} m/s at V=7 (fly {RPM(vf/R_FLY):.0f} rpm)")
-for name,n,b in (('16T',16,6.5),('44T',44,5),('40T',40,5),('96T',96,5)):
+for name,n,b in (('16T',16,B16),('44T',44,5),('40T',40,5),('96T',96,5)):
     s=lewis(Fg,b,1,n,v); print(f"  {name}: sigma {s/1e6:.1f} MPa, margin vs {SIG_ALLOW/1e6:.0f} MPa = {SIG_ALLOW/s:.2f}")
 print(" at the flywheel rpm cap 4500 (v_f 22.6 m/s) with the same 7 m/s-shot force (force is set by the ball, speed only raises Kv):")
 v2=W(4500)*R_FLY
-for name,n,b in (('16T',16,6.5),('44T',44,5),('96T',96,5)):
+for name,n,b in (('16T',16,B16),('44T',44,5),('96T',96,5)):
     s=lewis(Fg,b,1,n,v2); print(f"  {name}: sigma {s/1e6:.1f} MPa, margin {SIG_ALLOW/s:.2f}")
 print(" spin-up (stall) case: upper wheel share of motor torque")
 I_hub=0.5*(29.489e-6*RHO['petg']*SF_HUB)*Rw**2; I_sh=0.5*(4.454e-6*RHO['steel'])*0.004**2
@@ -125,9 +129,26 @@ print("\n8) PITCH-LINE VELOCITY (= flywheel rim speed) vs assumed limit",PITCH_L
 for n in (1400,2000,3000,4500,6000):
     v=W(n)*R_FLY; print(f" fly {n}: {v:.1f} m/s margin {PITCH_LIM/v:.2f}")
 print(" fly rpm at limit:",round(RPM(PITCH_LIM/R_FLY)),"; at margin 1.5:",round(RPM(PITCH_LIM/1.5/R_FLY)))
-print("\n9) GEAR FORCE CAPPED BY FRICTION (physical limit: Ft <= mu*N)")
-for lab,mu,N in (('mu .5, N 30',.5,30),('mu .7, N 60',.7,60)):
-    Fc=mu*N*(UW_D/2)/0.008
-    for nm,n,b in (('16T',16,6.5),('44T',44,5),('96T',96,5)):
-        for vv,tag in ((6.7,'v_f 6.7'),(22.6,'v_f 22.6')):
-            s=lewis(Fc,b,1,n,vv); print(f" {lab}: gear force {Fc:.1f} N {nm} {tag}: {s/1e6:.1f} MPa margin {SIG_ALLOW/s:.2f}")
+print("\n9) GEAR FORCE CAPPED BY FRICTION (the wheel slips above mu*N, so gear force <= FG_FRAC x mu*N)")
+print("   allowable 25 MPa (A); idlers see fully reversed bending -> x0.7 on their allowable (A); b: 16T 5, others 5")
+GEARS=(('16T',16,B16,1.0),('44T',44,5,0.7),('40T',40,5,0.7),('96T',96,5,1.0))
+for kv in ('cut','cast'):
+    for lab,mu,N in (('mu .5, N 30',.5,30),('mu .7, N 60',.7,60)):
+        Fc=mu*N*FG_FRAC
+        for n_rpm in (830,1326,1500,2000,2455,3295):
+            vv=W(n_rpm)*R_FLY
+            row=[f"{nm} {SIG_ALLOW*f/lewis(Fc,b,1,n,vv,kv):.2f}" for nm,n,b,f in GEARS]
+            print(f" Kv {kv:4s} {lab}: F {Fc:4.1f} N, fly {n_rpm:4d} rpm (v {vv:4.1f}): margins "+", ".join(row))
+    # rpm where the weakest gear reaches margin 1.5 and 1.0 at the nominal cap
+    for target in (1.5,1.0):
+        lo=None
+        for n_rpm in range(100,6001,10):
+            vv=W(n_rpm)*R_FLY
+            mn=min(SIG_ALLOW*f/lewis(MU*N_NOM*FG_FRAC,b,1,n,vv,kv) for nm,n,b,f in GEARS)
+            if mn<target: lo=n_rpm; break
+        print(f" Kv {kv}: weakest-gear margin falls below {target} at about {lo} rpm (nominal cap 15 N)")
+# squeeze force N that keeps the weakest gear at margin 1.5 at 1326 and 2000 rpm (cast Kv, mu 0.5)
+for n_rpm in (1326,2000):
+    vv=W(n_rpm)*R_FLY
+    Fmax=min(SIG_ALLOW*f/1.5/lewis(1.0,b,1,n,vv,'cast') for nm,n,b,f in GEARS)
+    print(f" cast Kv, margin 1.5 at {n_rpm} rpm needs gear force <= {Fmax:.1f} N, i.e. squeeze N <= {Fmax/FG_FRAC/MU:.0f} N at mu 0.5")

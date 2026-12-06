@@ -11,7 +11,7 @@ for lab,F in (("N30 mu.5 cap",15*frac),("N60 mu.7 cap",42*frac),("Ft 25.1 (no sl
     for n in (1326,2455,3295,4500):
         v=vf(n)
         out=[]
-        for nm,z,b in (('16T',16,6.5),('44T',44,5),('96T',96,5)):
+        for nm,z,b in (('16T',16,B16),('44T',44,5),('96T',96,5)):
             s=lewis(F,b,1,z,v); out.append(f"{nm} {s/1e6:.1f}MPa m{25e6/s:.2f}")
         print(lab,f"F={F:.1f}N rpm {n} v {v:.1f}",out)
 # hood torque with Ft capped at 15 and 42, dynamic Fg
