@@ -24,7 +24,8 @@
 #
 # In Fusion:  g = {}; exec(open(r'...\build_v6.py', encoding='utf-8').read(), g)
 #             g['new_doc_v6']()                       # once: creates and activates the v6 document
-#             g['build_all_v6'](); g['build_motion_v5'](); g['apply_colors_v5']()
+#             g['build_all_v6'](); g['build_motion_v6'](); g['apply_colors_v6']()
+#             (build_all_v6 ends with split_v6: case and gears become sub-components of Hood / Flywheel)
 # Checks: check_static_v4, mesh_v6, sweep_v6, ball_v5.
 # Plain Python (no Fusion): py build_v6.py prints the 2-D layout and offline clearance checks.
 # Frame as build_v4.py: x = flywheel shaft, (y, z) from the flywheel axis, +z up, mm.
@@ -475,7 +476,7 @@ if FUSION:
         mm = app.measureManager
         cov = _hb('Cover, gear train')
         rows = []
-        for b in occ_by_name('Hood').bRepBodies:
+        for b in _desc(occ_by_name('Hood')):
             if b == cov:
                 continue
             v = _vol(cov, b)
@@ -529,11 +530,132 @@ if FUSION:
         for n in names or BUILD_ORDER_V6:
             print('--', n)
             globals()[n]()
+        split_v6()
         print(layout_v6())
+
+    # ---- cover and gears as their own sub-components (user's pick, 2026-12-07) ----
+    # Nested, so the case and the hood gears ride with the Hood occurrence and the driver with the Flywheel; the hood
+    # gears get revolute joints to the Hood, motion-linked to the flywheel joint (build_motion_v6).
+    SPLIT_V6 = [('Hood', 'Cover, gear train', 'Gear Case'),
+                ('Hood', gear_name('idler 1'), 'Gear Idler 1 33T'),
+                ('Hood', gear_name('idler 2'), 'Gear Idler 2 33T'),
+                ('Hood', gear_name('wheel'), 'Gear Wheel 14T'),
+                ('Flywheel', gear_name('driver'), 'Gear Driver 42T')]
+
+    def _desc(occ):
+        """Bodies of an occurrence and of all its sub-occurrences (proxies in the occurrence's context)."""
+        out = list(occ.bRepBodies)
+        for c in occ.childOccurrences:
+            out += _desc(c)
+        return out
+
+    def _bodies():
+        """build_v3's _bodies, but nested sub-components count under their top-level component's name."""
+        out = []
+        for o in root.occurrences:
+            if o.component.name.startswith('REF') or not o.isLightBulbOn:
+                continue
+            out += [(o.component.name, b) for b in _desc(o)]
+        return out
+
+    def _hb(name):
+        return [b for b in _desc(occ_by_name('Hood')) if b.name.startswith(name)][0]
+
+    def _child(parent, comp_name):
+        for c in occ_by_name(parent).childOccurrences:
+            if c.component.name == comp_name:
+                return c
+        return None
+
+    def split_v6():
+        """Move the case and each gear body into its own sub-component. Skips any already split (idempotent); a
+        rebuilt Hood or Flywheel starts from a fresh occurrence, so stale sub-components go with it."""
+        for parent, prefix, comp_name in SPLIT_V6:
+            po = occ_by_name(parent)
+            if not po:
+                continue
+            hits = [b for b in po.component.bRepBodies if b.name.startswith(prefix)]
+            if not hits:
+                continue
+            n0 = po.component.occurrences.count
+            hits[0].createComponent()
+            if po.component.occurrences.count != n0 + 1:
+                raise RuntimeError(f'{prefix}: createComponent made no new occurrence')
+            po.component.occurrences.item(n0).component.name = comp_name
+            print('split', comp_name)
+
+    GEAR_JOINTS_V6 = [('idler 1', 'Gear Idler 1 33T', 'SV2 Idler 1', 7.0, None),     # Ø14 bearing pocket edge at
+                      ('idler 2', 'Gear Idler 2 33T', 'SV2 Idler 2', 7.0, None),     # the outboard face
+                      ('wheel', 'Gear Wheel 14T', 'SV2 Wheel gear', BOSS_D / 2, DRIVER_BOSS[1])]
+    UPSTREAM_V6 = {'idler 1': 'driver', 'idler 2': 'idler 1', 'wheel': 'idler 2'}
+
+    def _gear_body(role):
+        return [b for b in _bodies() if b[1].name.startswith(gear_name(role))][0][1]
+
+    def build_motion_v6(test_deg=4.0):
+        """build_motion_v5, then the three hood gears on revolute joints to the Hood, linked to the flywheel joint at
+        the tooth ratio. Each link's direction is found by turning the flywheel test_deg and checking the mesh: the
+        wrong direction overlaps. Links follow the flywheel only, so when the hood swings the idlers keep their angle
+        relative to the hood (true rolling would add 42/33 x the hood angle)."""
+        build_motion_v5()
+        hood = occ_by_name('Hood')
+        hc = hood.component
+        for coll in (hc.motionLinks, hc.asBuiltJoints):        # Fusion files these joints under Hood, not root
+            for i in range(coll.count - 1, -1, -1):
+                if coll.item(i).name.startswith('SV2'):
+                    coll.item(i).deleteMe()
+        fly = joint(J_FLY)
+        R = adsk.fusion.JointMotionTypes.RevoluteJointRotateMotionType
+
+        def link(name, _j1, v1, gj, v2, rev):                  # root link: flywheel joint to the Hood-level joint proxy
+            for i in range(root.motionLinks.count - 1, -1, -1):
+                if root.motionLinks.item(i).name == name:
+                    root.motionLinks.item(i).deleteMe()
+            li = root.motionLinks.createInput(fly, gj)
+            li.motionOne, li.motionTwo = R, R
+            li.valueOne, li.valueTwo = V.createByString(v1), V.createByString(v2)
+            li.isReversed = rev
+            root.motionLinks.add(li).name = name
+
+        for role, comp_name, jname, r, x in GEAR_JOINTS_V6:
+            occ = _child('Hood', comp_name)
+            if not occ:
+                raise RuntimeError(f'{comp_name} missing: run split_v6 first')
+            cy, cz = G_C[role]
+            jn = _revolute(jname, occ, hood, _circ_edge_c(occ, r, GEAR_X[0] if x is None else x, cy, cz))
+            gj = jn.createForAssemblyContext(hood) if jn.parentComponent != root else jn
+            lname = f'SV2 {comp_name} train'
+
+            def trial(rev):
+                link(lname, J_FLY, f'{GN[role]} deg', gj, f'{GN["driver"]} deg', rev)
+                fly.jointMotion.rotationValue = test_deg * D2R
+                v = _vol(_gear_body(role), _gear_body(UPSTREAM_V6[role]))
+                fly.jointMotion.rotationValue = 0.0
+                return v
+
+            res = {False: trial(False), True: trial(True)}   # one must mesh (~0), the other must overlap
+            good = [rev for rev, v in res.items() if v < 0.05]
+            if len(good) != 1:
+                raise RuntimeError(f'{jname}: link test not decisive {res}')
+            trial(good[0])
+            print(f'{jname}: {GN["driver"]}:{GN[role]} reversed={good[0]}, overlap at fly {test_deg} deg {res}')
+        print('gear motion ok')
+
+    COLORS_V6 = {'Gear Case': (95, 100, 112)}
+
+    def apply_colors_v6():
+        apply_colors_v5()
+        nylon, steel = _appearance('SV5 gear nylon', (235, 235, 225)), _appearance('SV4 steel', (190, 190, 196))
+        for parent, prefix, comp_name in SPLIT_V6:
+            c = _child(parent, comp_name)
+            if not c:
+                continue
+            c.appearance = _appearance('SV6 ' + comp_name, COLORS_V6[comp_name]) if comp_name in COLORS_V6 else nylon
+        print('v6 colours applied')
 
     def mesh_v6():
         """Overlap per mesh at alpha 0 (should be ~0), and each mesh half a tooth off (must be > 0)."""
-        driver = [b for b in occ_by_name('Flywheel').bRepBodies if b.name.startswith('Gear ')][0]
+        driver = [b for b in _desc(occ_by_name('Flywheel')) if b.name.startswith('Gear ')][0]
         g = {n: _hb(gear_name(n)) for n in ('idler 1', 'idler 2', 'wheel')}
         g['driver'] = driver
         vs = [round(_vol(g[a], g[b]), 3) for a, b in MESHES]
@@ -590,10 +712,25 @@ if FUSION:
                 [p for p in PRINTS_V5 if not p[1].startswith(('Hood (', 'Upper wheel', 'Gear '))]
 
     def export_v6(folder=V6_DIR + r'\print-v6'):
-        """STLs (not yet laid flat). Every body is looked up first, so a missing one stops before any file is written."""
-        global PRINTS_V5
-        saved, PRINTS_V5 = PRINTS_V5, PRINTS_V6
-        try:
-            export_v5(folder)
-        finally:
-            PRINTS_V5 = saved
+        """STLs (not yet laid flat). Every body is looked up first (sub-components included), so a missing one stops
+        before any file is written."""
+        guard()
+        import os
+        jobs = []
+        for comp_name, prefix, fn in PRINTS_V6:
+            hits = [b for b in _desc(occ_by_name(comp_name)) if b.name.startswith(prefix)]
+            if len(hits) != 1:
+                raise RuntimeError(f'{comp_name}/{prefix}: {len(hits)} bodies')
+            jobs.append((hits[0], fn))
+        for comp_name in ('Flywheel', 'Motor Rotor', 'Feed Wheel'):
+            for b in _desc(occ_by_name(comp_name)):
+                if b.name.startswith('Spacer'):
+                    jobs.append((b, f'spacer-{b.name.split()[1].replace(".", "p")}mm.stl'))
+        os.makedirs(folder, exist_ok=True)
+        em = design.exportManager
+        for b, fn in jobs:
+            o = em.createSTLExportOptions(b, os.path.join(folder, fn))
+            o.meshRefinement = adsk.fusion.MeshRefinementSettings.MeshRefinementHigh
+            o.isBinaryFormat = True
+            em.execute(o)
+            print(fn)
