@@ -45,8 +45,48 @@ GUIDE_PIN_X = (GUIDE_PIN_X[0] - DELTA, GUIDE_PIN_X[1])
 
 
 # ---------------- involute spur gears (module m, optional profile shift x) ----------------
-def gear_pts_m(cy, cz, m, n, centres, shift=0.0, back=0.15, nfl=8):
-    """CCW outline for teeth centred at `centres` (rad). shift = profile shift coefficient (+ for small pinions)."""
+ROOT_FILLET = globals().get('ROOT_FILLET_OVERRIDE', 0.0)   # rack tip radius / m for gear_body; 0 = old sharp root
+                                                           # (build_v6.py sets 0.38 before exec: the generated fillet)
+
+
+def trochoid_fillet(m, n, shift, rho_k=0.38, nph=400):
+    """Root fillet a standard 20 deg rack cutter (addendum 1.25 m, tip radius rho_k * m) generates: the envelope of
+    its tip round, from rf up to the form radius where the involute takes over. Returns sorted (r, half-angle)
+    for a tooth centred at angle 0, before any backlash thinning. Checked against a brute-force rack cut to
+    0.008 mm (2026-12-07) for n 14-96, shift -0.25..+0.25. Not valid with undercut, hence the assert."""
+    assert n >= 17 * (1 - shift), f'{n}T shift {shift:+.2f} is undercut: the fillet model does not apply'
+    a0 = 20 * D2R
+    R = m * n / 2
+    rho = rho_k * m
+    dc = 1.25 * m - rho                                     # round centre below the datum line (toward the gear)
+    ac = math.pi * m / 4 - dc * math.tan(a0) - rho / math.cos(a0)
+    r = R + shift * m - dc
+    out = set()
+    for i in range(-nph, nph + 1):
+        p = 1.2 * i / nph                                   # roll angle
+        c, s = math.cos(p), math.sin(p)
+        tt = ac - R * p
+        C = (r * c - tt * s, r * s + tt * c)                # round centre, gear frame
+        dC = (-r * s + R * s - tt * c, r * c - R * c - tt * s)
+        L = math.hypot(*dC)
+        nv = (dC[1] / L, -dC[0] / L)                        # envelope normal (offset direction)
+        na = -nv[0] * s + nv[1] * c                         # same normal in the rack frame (a, d)
+        nd = -(nv[0] * c + nv[1] * s)
+        if nd < 0:
+            nv, na, nd = (-nv[0], -nv[1]), -na, -nd
+        if a0 - 1e-9 <= math.atan2(nd, na) <= math.pi / 2 + 1e-9:   # contact on the tip round, not its extension
+            Q = (C[0] + rho * nv[0], C[1] + rho * nv[1])
+            out.add((round(math.hypot(*Q), 9), round(math.pi / n - math.atan2(Q[1], Q[0]), 12)))
+    assert len(out) > 3, f'{n}T shift {shift:+.2f}: too few fillet samples'
+    return sorted(out)
+
+
+def gear_pts_m(cy, cz, m, n, centres, shift=0.0, back=0.15, nfl=8, fillet=0.0, nfil=6):
+    """CCW outline for teeth centred at `centres` (rad). shift = profile shift coefficient (+ for small pinions).
+    fillet = rack tip radius / m (0.38 standard): draws the generated trochoid root fillet. 0 keeps the old outline
+    (radial flank below the base circle, sharp root corner), which costs 2-33 % of the Lewis Y.
+    With the fillet the mating tip passes the fillet top by only 0.007-0.04 mm when one flank drives (v6 train,
+    CD_PLAY 0.1), so keep CD_PLAY >= 0.1: never run these gears below the standard centre distance."""
     a0 = 20 * D2R
     R = m * n / 2
     rb = R * math.cos(a0)
@@ -56,15 +96,30 @@ def gear_pts_m(cy, cz, m, n, centres, shift=0.0, back=0.15, nfl=8):
         ar = math.acos(rb / max(r, rb))
         return math.pi / (2 * n) + 2 * shift * math.tan(a0) / n + inv(a0) - inv(ar) - back / (2 * r)
 
-    r0 = max(rf, rb)
-    up = ([rf] if rf < rb else []) + [r0 + (ra - r0) * i / nfl for i in range(nfl + 1)]
+    if fillet > 0:
+        fl = trochoid_fillet(m, n, shift, fillet)
+        r_form = fl[-1][0]
+
+        def h_fil(rr):
+            for (r0, h0), (r1, h1) in zip(fl, fl[1:]):
+                if r0 <= rr <= r1:
+                    return h0 + (h1 - h0) * (rr - r0) / (r1 - r0) if r1 > r0 else h0
+            return fl[0][1] if rr < fl[0][0] else fl[-1][1]
+        fr = [rf + (r_form - rf) * (1 - math.cos(math.pi / 2 * i / nfil)) for i in range(nfil + 1)]   # dense near rf
+        prof = [(rr, h_fil(rr) - back / (2 * rr)) for rr in fr]
+        prof += [(rr, psi(rr)) for rr in (r_form + (ra - r_form) * i / nfl for i in range(1, nfl + 1))]
+    else:
+        r0 = max(rf, rb)
+        prof = [(rf, min(psi(rf), math.pi / n - 0.004))]
+        prof += [(r, psi(r)) for r in ([rf] if rf < rb else []) + [r0 + (ra - r0) * i / nfl for i in range(nfl + 1)]
+                 if r > rf]
     P = lambda r, t: (cy + r * math.cos(t), cz + r * math.sin(t))
     pts = []
+    hw = prof[0][1]
     for k, tc in enumerate(centres):
-        hw = min(psi(rf), math.pi / n - 0.004)
-        pts += [P(rf, tc - hw)] + [P(r, tc - psi(r)) for r in up if r > rf]
+        pts += [P(r, tc - h) for r, h in prof]
         pts += [P(ra, tc - psi(ra) + 2 * psi(ra) * i / 3) for i in range(1, 3)]
-        pts += [P(r, tc + psi(r)) for r in reversed(up) if r > rf] + [P(rf, tc + hw)]
+        pts += [P(r, tc + h) for r, h in reversed(prof)]
         if k + 1 < len(centres) or len(centres) == n:
             nxt = centres[(k + 1) % len(centres)] + (2 * math.pi if k + 1 == len(centres) else 0)
             a, b = tc + hw, nxt - hw
@@ -187,7 +242,7 @@ def gear_body(comp, role, bore_d, name):
     cy, cz = G_C[role]
     n = GN[role]
     centres = [G_PH[role] + k * 2 * math.pi / n for k in range(n)]
-    pts, ra, rf = gear_pts_m(cy, cz, GM, n, centres, shift=GSHIFT[role], back=TOOTH_BACK)
+    pts, ra, rf = gear_pts_m(cy, cz, GM, n, centres, shift=GSHIFT[role], back=TOOTH_BACK, fillet=ROOT_FILLET)
     s = sketch_at(comp, GEAR_X[0])
     poly(s, pts)
     circle(s, cy, cz, bore_d)

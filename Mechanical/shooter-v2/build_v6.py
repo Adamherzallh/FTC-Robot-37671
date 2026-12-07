@@ -31,6 +31,7 @@ import math
 V6_DIR = r'C:\Users\Adamh\OneDrive\Desktop\FTC-Robot\Mechanical\shooter-v2'
 COVER_E = 2.9                                   # extra -x frame shift for the gear case (DELTA 8 -> 10.9), user's pick
 DELTA_OVERRIDE = 8.0 + COVER_E                  # read by build_v5.py at exec time
+ROOT_FILLET_OVERRIDE = 0.38                     # generated trochoid root fillet on every gear (v5 keeps the sharp root)
 try:
     import adsk.core, adsk.fusion
     FUSION = True

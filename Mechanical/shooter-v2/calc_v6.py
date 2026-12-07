@@ -31,13 +31,13 @@ RPMS = (0, 830, 1326, 1500, 2000, 2455, 3295)
 # and ISO 6336-3 method C Y_Fa ratio), 2026-12-07 review. A negative shift thins the root.
 SHIFT_Y = {(42, -0.25): 0.92, (33, 0.25): 1.06, (33, -0.25): 0.90, (14, 0.25): 1.13,
            (96, 0.0): 1.0, (44, 0.0): 1.0, (40, -0.1): 0.97, (16, 0.1): 1.08}
-# As-drawn outline factor: build_v5.gear_pts_m has no root fillet and a radial flank below the base circle, so its
-# root is thinner than a generated tooth (sharp root corner, critical section there). Y_cad / Y_generated per
-# (n, shift) from the 2026-12-07 check (t^2/6h section sweep, tip load on the pressure line, rack-cut tooth with a
-# 0.38 m tip radius). A first estimate gave 0.57 / 0.66 for the -0.25 gears; the validated rerun below gives 0.67 / 0.75.
-# 44T is from the first estimate only. The slicer does not round the sharp root. A 0.2 mm root radius alone recovers
-# only 4-14 %; a full 0.38 m fillet in gear_pts_m is what closes the gap.
-CAD_Y = {(42, -0.25): 0.75, (33, 0.25): 0.85, (33, -0.25): 0.67, (14, 0.25): 0.67,
+# As-drawn outline factor Y_drawn / Y_generated (generated = rack-cut, no backlash), t^2/6h section sweep with the tip
+# load on the pressure line, 2026-12-07.
+#   v6: gear_pts_m with fillet 0.38 (ROOT_FILLET_OVERRIDE in build_v6.py) draws the generated trochoid fillet, so the
+#       only loss left is the 0.05 TOOTH_BACK backlash thinning (about 4 %).
+#   v5: keeps the old sharp-root outline (radial flank below the base circle), which costs 6-37 % here. 44T is from a
+#       single estimate. Before the fillet the v6 gears were 0.67-0.85 (idler 2 0.67, 14T 0.67, driver 0.75).
+CAD_Y = {(42, -0.25): 0.962, (33, 0.25): 0.965, (33, -0.25): 0.964, (14, 0.25): 0.96,
          (96, 0.0): 0.94, (44, 0.0): 0.81, (40, -0.1): 0.77, (16, 0.1): 0.63}
 
 
