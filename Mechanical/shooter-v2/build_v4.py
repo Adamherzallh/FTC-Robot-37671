@@ -892,7 +892,7 @@ def sweep_v4(step=5, limit=3.0):
 def mesh_v4(step=1):
     """Ring gear against the pinion, pinion geared at -124/27 x hood angle. Second column: pinion half a tooth off,
     which must overlap if the check can see the teeth at all."""
-    hood = [b for b in occ_by_name('Hood').bRepBodies if b.name == 'Hood (printed)'][0]
+    hood = [b for b in occ_by_name('Hood').bRepBodies if b.name in ('Hood (printed)', 'Hood body (printed)')][0]
     pin = occ_by_name('Servo Pinion').bRepBodies.itemByName(PINION_NAME)
     worst, probe = 0.0, 1e9
     for al in range(int(HOOD_LIMITS[0]), int(HOOD_LIMITS[1]) + 1, step):

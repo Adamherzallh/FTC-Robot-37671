@@ -375,23 +375,49 @@ if FUSION:
         add_ring(comp, d, *DRIVER_BOSS, BOSS_D, REX_BORE_D)
         rex_bore(comp, d, GEAR_X[0], DRIVER_BOSS[1], 0, 0)
 
+    # ---- hood in two prints (user's ask, 2026-12-07; design panel pick) ----
+    # The one-piece hood printed -x face down with the whole +x plate and sector on supports over the open lane. Now:
+    #   'Hood wall (printed)'  the -x side, x -80.3..-69.5: prints -x face down as before, 10.8 tall.
+    #   'Hood body (printed)'  liner, ribs, +x plate and sector, x -69.5..16.3: prints +x face down, 85.8 tall, no
+    #                          support (ribs get 45 deg gussets, the joint blocks a 45 deg flare).
+    # Joint: 4 x ISO 4762 M3x14 through Ø3.5 holes in wall tabs into M3 heat-set inserts (Ø4 x 8) in blocks that stand on
+    # rib 1. The block end faces seat on the wall; the liner end stands 0.2 clear so it can't rock the seat. No dowels:
+    # assemble on two Ø8 rods through all 8 bearings (pivot and upper wheel), tighten, then fit the real shafts - the
+    # shafts set coaxiality, the clearance holes leave ~0.25 radial room for it. Seam is 23 mm off the ball patch.
+    SIDE_P = (5.5, 16.3)              # +x plate 0.8 thicker so the plate, lobe and sector share one flat bed face
+    RING_X = (5.5, 16.3)              # sector trimmed from 17.5; still covers the pinion face (x 12..16)
+    FACE_P_OUT = (2.1, 0.6, None)     # flush hook in a 2.1 counterbore (face on the bed): floor 14.2, catch 15.8 as v6
+    JOINT_R, JOINT_TH = 121.0, (8.0, 23.0, 38.0, 53.0)
+    BLOCK_R, BLOCK_HALF, TAB_HALF = (119.5, 126.0), 3.3, 5.0   # r <= 126: backstop corner r 128.6, standoff r 129.3
+    BLOCK_X = (SIDE_M[1], RIB_X[0][0])                          # -69.5..-53, on rib 1
+    LINER_RELIEF, RIB_GUSSET = 0.2, 4.0
+    JOINT_CLR_D, JOINT_CB = 3.5, (6.4, 3.3)                     # head Ø5.5 x 3 sits 0.3 under the -x face
+    JOINT_SCREW = 'ISO 4762 M3x14'
+
+    def _band(s, r0, r1, t0, t1, n=12):
+        poly(s, arc_pts(0, 0, r1, t0 * D2R, t1 * D2R, n) + arc_pts(0, 0, r0, t1 * D2R, t0 * D2R, n))
+
     def build_hood_v6():
-        """build_hood_v5 with ears out to the r 140.1 wheel lobes (the side walls stop at r 120 / 121.5)."""
+        """Hood as two prints (wall + body, see above), ears out to the r 140.1 wheel lobes."""
         guard()
         comp = get_comp('Hood')
         wy, wz = G_C['wheel']
         ear = _ear_pts(wy, wz, UW_TH, EAR_R0, UW_LOBE_D)
         lobe = lambda s: (circle(s, wy, wz, UW_LOBE_D), poly(s, ear))
+        joints = [polar(JOINT_R, t) for t in JOINT_TH]
+        # -- wall: the -x side
         a0m, a1m = SIDE_TH_M[0] * D2R, SIDE_TH_M[1] * D2R
         s = sketch_at(comp, SIDE_M[0])
         poly(s, arc_pts(0, 0, HUB_R, a1m, a0m + 2 * math.pi, 48) + arc_pts(0, 0, SIDE_R_M, a0m, a1m, 60))
-        hood = ext_op(comp, s, SIDE_M[1] - SIDE_M[0], NEW, name='Hood (printed)')
-        join(comp, hood, *SIDE_M, lobe)
+        wall = ext_op(comp, s, SIDE_M[1] - SIDE_M[0], NEW, name='Hood wall (printed)')
+        join(comp, wall, *SIDE_M, lobe)
         for r0, r1, d0, d1 in HOOD_GROW:                       # in-plane growth that backs the gear case
-            join(comp, hood, *SIDE_M, lambda s: poly(s, arc_pts(0, 0, r1, d0 * D2R, d1 * D2R, 24) +
+            join(comp, wall, *SIDE_M, lambda s: poly(s, arc_pts(0, 0, r1, d0 * D2R, d1 * D2R, 24) +
                                                      arc_pts(0, 0, r0, d1 * D2R, d0 * D2R, 24)))
-        join(comp, hood, SIDE_M[0], SIDE_M[0] + DRIVER_RING[2],
+        join(comp, wall, SIDE_M[0], SIDE_M[0] + DRIVER_RING[2],
              lambda s: (circle(s, 0, 0, 2 * DRIVER_RING[1]), circle(s, 0, 0, 2 * DRIVER_RING[0])), annulus)
+        join(comp, wall, *SIDE_M, lambda s: [_band(s, *BLOCK_R, t - TAB_HALF, t + TAB_HALF) for t in JOINT_TH])
+        # -- body: liner, ribs, +x plate, sector
         a0, a1 = LINER_TH[0] * D2R, LINER_TH[1] * D2R
         inner = []
         for i in range(61):
@@ -400,12 +426,16 @@ if FUSION:
             f = f * f * (3 - 2 * f)
             r = (LINER_R_OUT - 0.6) + (LINER_R_IN - (LINER_R_OUT - 0.6)) * f
             inner.append((r * math.cos(t), r * math.sin(t)))
-        join(comp, hood, *LANE, lambda s: poly(s, inner + arc_pts(0, 0, LINER_R_OUT, a1, a0, 60)))
-        join(comp, hood, *SIDE_P, lambda s: poly(s, hood_side_pts(SIDE_R_P)))
-        join(comp, hood, *SIDE_P, lobe)
+        s = sketch_at(comp, LANE[0] + LINER_RELIEF)
+        poly(s, inner + arc_pts(0, 0, LINER_R_OUT, a1, a0, 60))
+        body = ext_op(comp, s, LANE[1] - LANE[0] - LINER_RELIEF, NEW, name='Hood body (printed)')
+        join(comp, body, *SIDE_P, lambda s: poly(s, hood_side_pts(SIDE_R_P)))
+        join(comp, body, *SIDE_P, lobe)
         for x0, x1 in RIB_X:
-            join(comp, hood, x0, x1, lambda s: poly(s, arc_pts(0, 0, LINER_R_OUT - 0.5, a0, a1, 48) +
+            join(comp, body, x0, x1, lambda s: poly(s, arc_pts(0, 0, LINER_R_OUT - 0.5, a0, a1, 48) +
                                                     arc_pts(0, 0, RIB_R, a1, a0, 48)))
+            ridge(comp, body, [(x1, RIB_R), (x1 + RIB_GUSSET, LINER_R_OUT - 0.5), (x1, LINER_R_OUT - 0.5)],
+                  LINER_TH[0], LINER_TH[1])                    # 45 deg under the rib, printed +x face down
         centres = [(PINION_TH + 360.0 / SECTOR_N * k) * D2R for k in SECTOR_K]
         pts, rf, _ = gear_pts(0, 0, SECTOR_R, SECTOR_N, centres)
         half = math.pi / SECTOR_N
@@ -413,29 +443,44 @@ if FUSION:
         outline = [(SECTOR_R_IN * math.cos(t0), SECTOR_R_IN * math.sin(t0)), (rf * math.cos(t0), rf * math.sin(t0))]
         outline += pts + [(rf * math.cos(t1), rf * math.sin(t1))]
         outline += arc_pts(0, 0, SECTOR_R_IN, t1, t0, 24)[:-1]
-        join(comp, hood, *RING_X, lambda s: poly(s, outline))
-        one_body(comp)
+        join(comp, body, *RING_X, lambda s: poly(s, outline))
+        join(comp, body, *BLOCK_X, lambda s: [_band(s, *BLOCK_R, t - BLOCK_HALF, t + BLOCK_HALF) for t in JOINT_TH])
+        for t in JOINT_TH:                                     # 45 deg flare from rib 1 (r 124) out to the block (126)
+            ridge(comp, body, [(BLOCK_X[1], BLOCK_R[1]), (BLOCK_X[1] + 2.0, RIB_R), (BLOCK_X[1], RIB_R)],
+                  t - BLOCK_HALF, t + BLOCK_HALF)
+        one_body(comp, 2)
+        # -- wall features
         g0 = (PIN_TH - HOOD_LIMITS[1]) * D2R + GROOVE_END
         g1 = (PIN_TH - HOOD_LIMITS[0]) * D2R - GROOVE_END
         gpts = arc_pts(0, 0, PIN_R - GROOVE_W / 2, g0, g1, 40)
         gpts += arc_pts(PIN_R * math.cos(g1), PIN_R * math.sin(g1), GROOVE_W / 2, g1 + math.pi, g1, 8)[1:]
         gpts += arc_pts(0, 0, PIN_R + GROOVE_W / 2, g1, g0, 40)[1:]
         gpts += arc_pts(PIN_R * math.cos(g0), PIN_R * math.sin(g0), GROOVE_W / 2, g0, g0 - math.pi, 8)[1:-1]
-        cut(comp, hood, SIDE_M[0], SIDE_M[0] + GROOVE_D, lambda s: poly(s, gpts),
+        cut(comp, wall, SIDE_M[0], SIDE_M[0] + GROOVE_D, lambda s: poly(s, gpts),
             pick=lambda p: p.areaProperties().area * 100 < 1000)
         for n in ('idler 1', 'idler 2'):
-            cut(comp, hood, SIDE_M[0], IDLER_PIN_X[1], lambda s: circle(s, *G_C[n], 8.0))
-        cut(comp, hood, SIDE_M[0], SIDE_M[0] + INSERT_HOLE[1],
+            cut(comp, wall, SIDE_M[0], IDLER_PIN_X[1], lambda s: circle(s, *G_C[n], 8.0))
+        cut(comp, wall, SIDE_M[0], SIDE_M[0] + INSERT_HOLE[1],
             lambda s: [circle(s, by, bz, INSERT_HOLE[0]) for by, bz in COVER_BOSSES])   # M3 heat-set inserts
-        snap_seat(comp, hood, SIDE_M[0], SIDE_M[1], SEAT_D, FACE_M_BED, FACE_M_LANE)
-        snap_seat(comp, hood, SIDE_P[0], SIDE_P[1], SEAT_D, FACE_P_LANE, FACE_P_OUT)
-        snap_seat(comp, hood, SIDE_M[0], SIDE_M[1], SEAT_D, FACE_M_BED, FACE_M_LANE, wy, wz)
-        snap_seat(comp, hood, SIDE_P[0], SIDE_P[1], SEAT_D, FACE_P_LANE, FACE_P_OUT, wy, wz)
-        one_body(comp)
-        expect_x(hood, SIDE_M[0], RING_X[1])
+        cut(comp, wall, *SIDE_M, lambda s: [circle(s, y, z, JOINT_CLR_D) for y, z in joints])
+        cut(comp, wall, SIDE_M[0], SIDE_M[0] + JOINT_CB[1], lambda s: [circle(s, y, z, JOINT_CB[0]) for y, z in joints])
+        cut(comp, body, BLOCK_X[0], BLOCK_X[0] + INSERT_HOLE[1],
+            lambda s: [circle(s, y, z, INSERT_HOLE[0]) for y, z in joints])
+        snap_seat(comp, wall, SIDE_M[0], SIDE_M[1], SEAT_D, FACE_M_BED, FACE_M_LANE)
+        snap_seat(comp, body, SIDE_P[0], SIDE_P[1], SEAT_D, FACE_P_LANE, FACE_P_OUT)
+        snap_seat(comp, wall, SIDE_M[0], SIDE_M[1], SEAT_D, FACE_M_BED, FACE_M_LANE, wy, wz)
+        snap_seat(comp, body, SIDE_P[0], SIDE_P[1], SEAT_D, FACE_P_LANE, FACE_P_OUT, wy, wz)
+        one_body(comp, 2)
+        expect_x(wall, SIDE_M[0], SIDE_M[1] + FACE_M_LANE[1] + FACE_M_LANE[2])   # lane hooks stand 0.8 proud
+        expect_x(body, SIDE_M[1], SIDE_P[1])
         for spec, n in zip(BRG_HOOD, 'ABCD'):
             bearing(comp, spec, f'Bearing 1611-0514-4008 hood {n}')
-        one_body(comp, 5)
+        one_body(comp, 6)
+        head = SIDE_M[0] + JOINT_CB[1] - 3.0                   # Ø5.5 x 3 head, 0.3 under the face
+        for i, (y, z) in enumerate(joints):
+            sc = ring_body(comp, head, head + 3.0, 5.5, None, f'Screw {JOINT_SCREW} hood joint {i + 1} (+ M3 insert)', y, z)
+            join(comp, sc, head + 3.0, head + 17.0, lambda s: circle(s, y, z, 3.0))
+        one_body(comp, 10)
         build_upper_v6(comp)
         build_cover_v6(comp)
 
@@ -702,7 +747,8 @@ if FUSION:
         mesh_v4()
         ball_v5()
 
-    PRINTS_V6 = [('Hood', 'Hood (printed)', 'hood.stl'),
+    PRINTS_V6 = [('Hood', 'Hood wall (printed)', 'hood-wall.stl'),       # -x face down
+                 ('Hood', 'Hood body (printed)', 'hood-body.stl'),       # +x face down
                  ('Hood', 'Upper wheel', 'upper-wheel-hub.stl'),
                  ('Hood', 'Cover, gear train', 'gear-cover.stl'),
                  ('Hood', gear_name('idler 1'), 'gear-33T-m1p5-idler-1.stl'),
