@@ -65,15 +65,15 @@ def ring_mass(L, r_out, r_in, rho):
 
 
 # ---- the two trains (lengths in m) ----
-def train(name, m, drv, idlers, whl, R_w, b, wheel_parts):
-    """drv, whl: (n, shift); idlers: [(n, shift), ...]."""
+def train(name, m, drv, idlers, whl, R_w, b, wheel_parts, shaft_L=0.105):
+    """drv, whl: (n, shift); idlers: [(n, shift), ...]; shaft_L: upper REX shaft length, m."""
     n_drv, n_whl = drv[0], whl[0]
     r_d, r_g = m * n_drv / 2e3, m * n_whl / 2e3
     ratio = n_drv / n_whl
-    # wheel-side inertia: hub/tread parts (L, r_out, r_in, rho) + wheel gear + shaft (8 mm REX, 105 long)
+    # wheel-side inertia: hub/tread parts (L, r_out, r_in, rho) + wheel gear + shaft (8 mm REX)
     I_w = sum(disc_I(ring_mass(L, ro, ri, rho), ro, ri) for L, ro, ri, rho in wheel_parts)
     I_w += disc_I(ring_mass(b / 1e3, r_g, 0.004125, RHO['pa12cf']), r_g, 0.004125)
-    I_w += disc_I(ring_mass(0.105, 0.004, 0.0, RHO['steel']), 0.004)
+    I_w += disc_I(ring_mass(shaft_L, 0.004, 0.0, RHO['steel']), 0.004)
     # flywheel side: flywheel + driver + idlers reflected (gears as solid pitch discs on a Ø12 bore, A)
     J_f = J_FLY + disc_I(ring_mass(b / 1e3, r_d, 0.004125, RHO['pa12cf']), r_d, 0.004125)
     for n_i, _ in idlers:
@@ -106,9 +106,22 @@ def weakest(t, F_w, rpm, kv='cast', b=None, tooth='generated'):
 
 V5 = train('v5 96-44-40-16 m1, Ø24', 1.0, (96, 0.0), [(44, 0.0), (40, -0.1)], (16, 0.1), 0.012, 5.0,
            [(0.0723, 0.012, 0.004125, RHO['petg'])])                        # Ø24 x 72.3 tread/hub
-V6 = train('v6 42-33-33-14 m1.5, Ø48', 1.5, (42, -0.25), [(33, 0.25), (33, -0.25)], (14, 0.25), 0.024, 5.0,
-           [(0.020, 0.024, 0.004125, RHO['petg']),                           # Ø48 x 20 tread (TPU ~ PETG density, A)
-            (0.0262, 0.007, 0.004125, RHO['petg']), (0.0261, 0.007, 0.004125, RHO['petg'])])   # Ø14 stems
+FACE_W = 15.0                                   # = build_v6.FACE_W (that file needs Fusion to import, so it is repeated)
+
+
+def v6_train(b):
+    return train('v6 42-33-33-14 m1.5, Ø48', 1.5, (42, -0.25), [(33, 0.25), (33, -0.25)], (14, 0.25), 0.024, b,
+                 [(0.020, 0.024, 0.004125, RHO['petg']),                     # Ø48 x 20 tread (TPU ~ PETG density, A)
+                  (0.0262, 0.007, 0.004125, RHO['petg']), (0.0261, 0.007, 0.004125, RHO['petg'])],   # Ø14 stems
+                 shaft_L=0.100 + b / 1e3)                                    # REX shaft grows with the face
+
+
+V6 = v6_train(FACE_W)
+# Load-distribution factor Km: not in calc_v5 or the margins above (Km 1). AGMA (Shigley 14-30) gives 1.19-1.31 for
+# b/d 0.7 on stiff mountings, which the printed train is not. Pin-tilt model, 2026-12-07 reviews (assumed wall and case
+# stiffness, 0.25-0.4 N/um/mm mesh line stiffness): cantilever pins 2.7-5.3; pins seated in the case at the nominal
+# 0.025 radial gap 2.0-2.9; zero-gap (reamed datum) 1.3-1.5; 0.1 gap (loose print) about 3.9. Sensitivity table only.
+KM = (1.0, 1.31, 1.5, 2.0, 2.4, 2.7, 3.9)
 CAP = 15.0
 
 if __name__ == '__main__':
@@ -166,10 +179,19 @@ if __name__ == '__main__':
             out = [f"{t['name'][:2]} N <= {weakest(t, t['frac'][basis], n)[0] / 1.5 / 0.5:.1f}" for t in (V5, V6)]
             print(f"  {basis:8s} fly {n:4d}: " + ', '.join(out))
 
-    print('\nv6 face-width options (generated tooth, cast Kv, 15 N cap): weakest margin at 830 / 1326 / 2000 / 3295 rpm')
+    print('\nv6 face-width options (generated tooth, cast Kv, 15 N cap, Km 1): weakest margin at 830 / 1326 / 2000 / 3295 rpm')
     for basis in ('torque', 'relieved'):
-        for b in (5.0, 6.0, 8.0, 10.0, 12.0):
-            row = [weakest(V6, CAP * V6['frac'][basis], n, b=b)[0] for n in (830, 1326, 2000, 3295)]
-            print(f"  {basis:8s} b {b:4.1f} mm: " + ' / '.join(f'{x:.2f}' for x in row) + f"   (frame shift +{b - 5:.0f} mm)")
+        for b in (5.0, 8.0, 10.0, 12.0, 15.0, 18.0):
+            t = v6_train(b)                                     # inertias follow the face
+            row = [weakest(t, CAP * t['frac'][basis], n)[0] for n in (830, 1326, 2000, 3295)]
+            print(f"  {basis:8s} b {b:4.1f} mm: " + ' / '.join(f'{x:.2f}' for x in row) + f"   (frame +{b - 5:.0f} mm vs 5)")
         need = [1.5 / weakest(V6, CAP * V6['frac'][basis], n, b=1.0)[0] for n in (1326, 2000)]
-        print(f"  {basis:8s} face for margin 1.5: {need[0]:.1f} mm at 1326, {need[1]:.1f} mm at 2000 rpm")
+        print(f"  {basis:8s} face for margin 1.5 (b 15 inertias): {need[0]:.1f} mm at 1326, {need[1]:.1f} mm at 2000 rpm")
+
+    print(f'\nKm sensitivity, v6 b {FACE_W:g}, as drawn, cast Kv, 15 N cap: margin at 1326 / 3295 rpm, rpm below 1.5 / 1.0')
+    for basis in ('torque', 'relieved'):
+        for km in KM:
+            f = lambda n: weakest(V6, CAP * V6['frac'][basis] * km, n, tooth='as drawn')[0]
+            lo = [next((n for n in range(0, 6001, 10) if f(n) < tg), None) for tg in (1.5, 1.0)]
+            print(f"  {basis:8s} Km {km:4.2f}: {f(1326):.2f} / {f(3295):.2f}, below 1.5 at "
+                  + ' / '.join('rest' if x == 0 else f'{x} rpm' if x else '>6000' for x in lo))

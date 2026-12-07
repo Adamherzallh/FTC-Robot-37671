@@ -3,20 +3,22 @@
 #   A Ø48 wheel at K 1.5 only needs 3:1, so the driver shrinks to rp 31.5 and the pitch-line speed drops to 10.9 m/s.
 #   The wheel spins at half the speed (9.9k vs 19.8k rpm at 3300). This is the v4 outboard train (commit df8288a),
 #   moved into the v5 gear plane.
-#   - Gear plane x -86..-81 (5 wide), idler pins/bearings/shims and the wheel shaft x-stack: as v5. The -x frame
-#     sits at DELTA 10.9 (v5: 8), see COVER_E.
+#   - Gear plane x -96..-81 (FACE_W 15; v5 5 wide). The gears grow -x from the hood face, so the idler pins, clips,
+#     wheel shaft end, case face and the whole -x frame move FACE_E 10 further out than in v5 (plus COVER_E 2.9):
+#     DELTA 20.9 (v5: 8). Idlers run on two MR148ZZ each (inboard as v5, outboard in a pocket open to the face).
 #   - Wheel centre r 140.1 (liner 116.1 + 24, 3 mm squeeze kept), hood 69.5 deg.
 #     Tyre x -42..-22, between the hood ribs; Ø14 stems carry it to the v5 noses and seats.
 #   - Profile shifts alternate +-0.25 down the chain, so every mesh sums to zero and sits at the standard centre.
 #     The 14T needs about +0.18 to avoid undercut.
 #   - Train reach 141.3 vs span 140.1, so the chain is nearly straight. The wheel cannot move out more than about
 #     1.2 mm (to add squeeze) without re-solving the idlers.
-#   - Gear strength is NOT shown (5 mm face at m1.5 is only 3.3 m); see review/design-review-v5.md and the
-#     gear-alternatives comparison.
+#   - Gear strength: calc_v6.py (Lewis x Barth). 15 mm face with the generated root fillet: weakest margin 1.5 at
+#     1326 rpm on the torque basis, below 1 above about 2450 rpm. See V6.md.
 #   - Guide pin moves from hood 20 to 10 deg (r 110) so idler 2 clears the groove end; see PIN_TH below.
-#   - Gear cover: a printed case screwed to the hood -x face (rides with the hood), face x -90.5..-88.9, wall to
-#     -80.3. To fit it the -x frame moves out COVER_E 2.9 more (DELTA 10.9): plate inner face -91.9, longer shafts,
-#     standoffs and dowel, motor sleeve collar moves. The hood -x wall grows in-plane to back the case from +x.
+#   - Gear cover: a printed case screwed to the hood -x face (rides with the hood), face x -100.5..-98.9, wall to
+#     -80.3. To fit it the -x frame moves out COVER_E 2.9 more: plate inner face -101.9 (with FACE_E), longer shafts,
+#     standoffs and dowel, motor sleeve collar moves. The case also carries the idler pin ends (PIN_SEAT), so the two
+#     pins locate it and 6 x M3x25 button heads only clamp it. The hood -x wall grows in-plane to back the case from +x.
 #     Concept study: three concepts, adversarially checked; this one is the only one that closes every alpha.
 # Builds into its OWN new Fusion document (attribute sv6). Never touches `shooter v5`, `shooter v4` or `shooter v2`.
 #
@@ -29,8 +31,12 @@
 import math
 
 V6_DIR = r'C:\Users\Adamh\OneDrive\Desktop\FTC-Robot\Mechanical\shooter-v2'
-COVER_E = 2.9                                   # extra -x frame shift for the gear case (DELTA 8 -> 10.9), user's pick
-DELTA_OVERRIDE = 8.0 + COVER_E                  # read by build_v5.py at exec time
+COVER_E = 2.9                                   # extra -x frame shift for the gear case, user's pick
+FACE_W = 15.0                                   # gear face width (v5 5) = 10 x module; margin 1.5 at 1326 rpm in calc_v6
+                                                # with no load-distribution factor; user's pick
+FACE_E = FACE_W - 5.0                           # the gears grow -x only (hood face at +x), so everything outboard moves
+FRAME_E = COVER_E + FACE_E                      # -x frame shift on top of v5's DELTA 8
+DELTA_OVERRIDE = 8.0 + FRAME_E                  # read by build_v5.py at exec time (20.9)
 ROOT_FILLET_OVERRIDE = 0.38                     # generated trochoid root fillet on every gear (v5 keeps the sharp root)
 try:
     import adsk.core, adsk.fusion
@@ -65,7 +71,7 @@ else:
         return [(py - h * dz / d, pz + h * dy / d), (py + h * dz / d, pz - h * dy / d)]
 
 # ---------------- upper wheel and gear train (v6) ----------------
-GM = 1.5                                        # GEAR_X (-86, -81) kept: 5 wide
+GM = 1.5                                        # GEAR_X (-81 - FACE_W, -81): set in the Fusion block
 GN = {'driver': 42, 'idler 1': 33, 'idler 2': 33, 'wheel': 14}
 GSHIFT = {'driver': -0.25, 'idler 1': 0.25, 'idler 2': -0.25, 'wheel': 0.25}   # every mesh sums to 0
 UW_D, UW_TH = 48.0, 69.5
@@ -85,16 +91,23 @@ PIN_TH = 10.0
 GUIDE_PIN = polar(PIN_R, PIN_TH)
 
 # ---------------- gear case (hood-mounted cover) and the hood growth that backs it ----------------
-COVER_FACE = (-90.5, -88.9)                     # 1.6 face; 1.4 to the plate (-91.9), 0.9 to the idler pin ends
+COVER_FACE = (-90.5 - FACE_E, -88.9 - FACE_E)   # 1.6 face; 1.4 to the plate. The idler pin ends sit in its PIN_SEATs
 COVER_WALL = (COVER_FACE[1], SIDE_M[0])         # 2.0 wall standing on the hood -x face (-80.3)
 COVER_GAP, COVER_T = 1.5, 2.0                   # tip to wall, wall thickness
 COVER_HOLE_D = 13.0                             # round the Ø10 flywheel spacer (spins): 1.5 radial
-COVER_BOSS_D, COVER_SCREW_D, COVER_CSK = 8.0, 3.4, (6.5, 1.7)   # ISO 10642 M3x16 countersunk (head flush at
-                                                # -90.5, tip -74.5, 0.7 short of the hole floor) into M3 x 5.7 heat-set
-                                                # inserts; the 90 deg countersink is drawn as a Ø6.5 x 1.7 recess.
-                                                # A button or cap head in that recess would bottom out: use M3x14 then.
+COVER_SCREW = 'ISO 7380 M3x25 button'          # head (Ø5.7 x 1.65) floats in the Ø6.5 x 1.7 recess, so the screws
+COVER_BOSS_D, COVER_SCREW_D, COVER_CSK = 8.0, 3.7, (6.5, 1.7)   # only clamp: the two idler pins locate the case
+                                                # (PIN_SEAT). Bearing face -98.8, tip -73.8: through the whole 5.7
+                                                # insert, 1.5 short of the Ø4 x 8 hole floor. Countersunk heads would
+                                                # centre in their holes and fight the pins.
+PIN_SEAT = (12.0, 1.6, 8.05, 0.6)               # idler pin-end support on the case: boss Ø12 x 1.6 on the inner face
+                                                # (-98.9..-97.3, 0.5 to the clip), pocket Ø8.05 to 0.6 off the outer face.
+PIN_SLOT = 8.5                                  # idler 1 is the round datum (ream Ø8.00-8.03, zero gap is what keeps Km
+                                                # near 1.3-1.5); idler 2 is an 8.05 x 8.5 slot along the idler 1 -> 2
+                                                # line, so pin-spacing error can't force the case. 0.5x45 lead-ins.
+                                                # Ø3.7 screw holes give the pins the location, not the screws.
 COVER_BOSSES = [(-8.85, 38.09), (31.67, 22.94), (5.70, 81.81), (44.63, 73.27), (31.44, 134.33), (59.61, 116.77)]
-INSERT_HOLE = (4.0, 6.5)                        # Ø4 x 6.5 deep from the hood -x face
+INSERT_HOLE = (4.0, 8.0)                        # Ø4 x 8 deep from the hood -x face (2.8 of wall left)
 SIDE_TH_M = (-2.0, 90.0)                        # -x wall sector to 90 deg (was 86)
 HOOD_GROW = [(20.0, 90.0, 86.0, 110.0),         # idler 1 flank, full wall thickness: r0, r1, deg0, deg1
              (118.0, 143.0, 57.0, 90.0)]        # idler 2 / bosses S4, S5 flank
@@ -302,11 +315,27 @@ if not FUSION:
 # ---------------- Fusion builders (v6 overrides) ----------------
 if FUSION:
     G_PH = _phases()
-    # the -x frame moved COVER_E further out (build_v5 applied DELTA 10.9); fix the absolute x values that don't follow
-    SLEEVE_COLLAR = (4.0 - COVER_E, 14.5 - COVER_E, 41.0, 37.95)   # 10.5 on the motor body again (motor ends 11.6)
+    # the -x frame moved FRAME_E further out (build_v5 applied DELTA 20.9); fix the absolute x values that don't follow
+    SLEEVE_COLLAR = (4.0 - FRAME_E, 14.5 - FRAME_E, 41.0, 37.95)   # 10.5 on the motor body again (motor ends 1.6)
     SLEEVE_END = (SLEEVE_COLLAR[1], PLATE_PX[0], 41.0, 30.0)
-    GUIDE_PIN_X = (PLATE_MX[1] - 4.9, -78.8)                        # Ø4 x 18 dowel, 4.9 into the plate and boss
-    PIN_BOSS_H = 2.0                                                # was 1.0: keeps a 1.1 floor under the dowel
+    # Ø4 x 30 dowel, 6.9 into the plate and boss. The free length to the groove grew 10 mm with FACE_E, so the embed
+    # grows 2 to keep the plate socket pressure at the v5 level (about 32 MPa at the 38 N stop load, 4.9 would be 61).
+    GUIDE_PIN_X = (PLATE_MX[1] - 6.9, -78.8)
+    PIN_BOSS_H = 4.0                                                # outward boss to -109.9: keeps a 1.1 floor
+    # FACE_W gears: the gear plane grows -x from the hood face side; the -x stack (pins, clips, shaft ends) follows it
+    GEAR_X = (-81.0 - FACE_W, -81.0)                                # -96..-81
+    SPACERS[2] = (BRG_SIDE_M[1], GEAR_X[0])                        # side bearing to driver (build_v5 used -86)
+    # Ø8 x 26.9: still 7.8 pressed in the wall, and 2.1 into the case pocket (PIN_SEAT), 0.5 short of its floor so
+    # pin length and press depth can't bottom it. Supported at both ends, so the 15 mm face doesn't tilt on an overhang.
+    IDLER_PIN_X = (COVER_FACE[0] + PIN_SEAT[3] + 0.5, -72.5)
+    IDLER_BRG2_X = (GEAR_X[0] + 0.5, GEAR_X[0] + 4.5)               # 2nd MR148ZZ in a pocket open to the outboard face
+    # Ø10 x 0.4 outboard shim against the clip: 0.2 end play to the outboard inner race. Wall, shim 0.7, bearing, web 6.5,
+    # bearing and a 0.6 shim would fill the 15.8 between wall and clip exactly, so the clip might not seat. Choose
+    # 0.3-0.5 at assembly for 0.1-0.3 play.
+    IDLER_SHIM_OUT = (GEAR_X[0] - 0.1, GEAR_X[0] + 0.3)
+    IDLER_CLIP = (-86.8 - FACE_E, -86.1 - FACE_E)
+    UW_SHAFT = (-87.6 - FACE_E, 17.4)                               # 8 mm REX, 115 long
+    UW_CLIPS = [(-86.8 - FACE_E, -86.0 - FACE_E), UW_CLIPS[1]]
 
     def guard():
         if not design.attributes.itemByName('sv6', 'doc'):
@@ -321,6 +350,20 @@ if FUSION:
         des.attributes.add('sv6', 'doc', '1')
         design, root = des, des.rootComponent
         print('new v6 document', app.activeDocument.name)
+
+    def build_plates_v6():
+        """build_plates_v4; its -x extent check assumes the pegs (2.3) are the outermost feature, but the PIN_BOSS_H
+        4.0 dowel boss now reaches further (it sits clear of the channel: 0 overlap in Fusion)."""
+        global expect_x
+        orig = expect_x
+
+        def ex(b, lo, hi):
+            orig(b, min(lo, PLATE_MX[0] - PIN_BOSS_H) if b.name == 'Side plate -x' else lo, hi)
+        expect_x = ex
+        try:
+            build_plates_v4()
+        finally:
+            expect_x = orig
 
     def build_flywheel_v6():
         build_flywheel_v4()
@@ -405,11 +448,20 @@ if FUSION:
         for by, bz in COVER_BOSSES:
             circle(s, by, bz, COVER_BOSS_D)
         c = ext_op(comp, s, COVER_WALL[1] - COVER_FACE[0], NEW, pick=lambda p: True,
-                   name='Cover, gear train (printed, 6x M3x16 csk)')
+                   name=f'Cover, gear train (printed, 6x {COVER_SCREW.split(" ", 2)[2]})')
         if comp.bRepBodies.count != n_before + 1:              # the case must come out as one body
             raise RuntimeError(f'case extruded into {comp.bRepBodies.count - n_before} bodies')
         cut(comp, c, COVER_WALL[0], COVER_WALL[1],
             lambda s: [circle(s, cy, cz, 2 * r) for (cy, cz), r in cover_circles(COVER_GAP)])
+        idl = [G_C[n] for n in ('idler 1', 'idler 2')]
+        join(comp, c, COVER_FACE[1], COVER_FACE[1] + PIN_SEAT[1],      # pin-end seats (also locate the case)
+             lambda s: [circle(s, y, z, PIN_SEAT[0]) for y, z in idl])
+        (y1, z1), (y2, z2) = idl
+        L = math.hypot(y2 - y1, z2 - z1)
+        cut(comp, c, COVER_FACE[0] + PIN_SEAT[3], COVER_FACE[1] + PIN_SEAT[1],
+            lambda s: [circle(s, y1, z1, PIN_SEAT[2]),                       # idler 1: round datum
+                       slot(s, (y2, z2), ((y2 - y1) / L, (z2 - z1) / L),     # idler 2: slot along the pin line
+                            (PIN_SLOT - PIN_SEAT[2]) / 2, PIN_SEAT[2], n=16)])
         cut(comp, c, COVER_FACE[0], COVER_FACE[1], lambda s: circle(s, 0, 0, COVER_HOLE_D))
         cut(comp, c, COVER_FACE[0], COVER_WALL[1],
             lambda s: [circle(s, by, bz, COVER_SCREW_D) for by, bz in COVER_BOSSES])
@@ -455,7 +507,9 @@ if FUSION:
             cy, cz = G_C[n]
             ig = gear_body(comp, n, 12.0, gear_name(n) + f' ({GSHIFT[n]:+.2f} shift, PA12-CF/POM)')
             cut(comp, ig, *IDLER_BRG_X, lambda s: circle(s, cy, cz, 14.0))
+            cut(comp, ig, GEAR_X[0], IDLER_BRG2_X[1], lambda s: circle(s, cy, cz, 14.0))   # open to the outboard face
             ring_body(comp, *IDLER_BRG_X, 14.0, 8.0, f'Bearing MR148ZZ 8x14x4 {n}', cy, cz)
+            ring_body(comp, *IDLER_BRG2_X, 14.0, 8.0, f'Bearing MR148ZZ 8x14x4 {n} outboard', cy, cz)
             ring_body(comp, *IDLER_PIN_X, 8.0, None,
                       f'Pin Ø8x{IDLER_PIN_X[1] - IDLER_PIN_X[0]:g} silver steel, grooved {n}', cy, cz)
             ring_body(comp, *IDLER_SHIM_IN, 10.0, 8.0, f'Shim Ø10x0.7 {n} (steel)', cy, cz)
@@ -463,7 +517,7 @@ if FUSION:
                       f'Shim Ø10x{IDLER_SHIM_OUT[1] - IDLER_SHIM_OUT[0]:.1f} {n} (steel)', cy, cz)
             ring_body(comp, *IDLER_CLIP, 13.0, 8.0, f'E-clip Ø8 pin {n}', cy, cz)
 
-    BUILD_ORDER_V6 = ['build_frame_v4', 'build_plates_v4', 'build_flywheel_v6', 'build_feed_wheel_v4', 'build_drive_v5',
+    BUILD_ORDER_V6 = ['build_frame_v4', 'build_plates_v6','build_flywheel_v6', 'build_feed_wheel_v4', 'build_drive_v5',
                       'build_hood_v6', 'build_pinion_v4', 'build_servo_v4', 'build_block_v4', 'build_backstop_v4',
                       'build_tie_v5', 'build_screws_v4', 'build_coupons_v5']
 
