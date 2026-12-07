@@ -711,6 +711,62 @@ if FUSION:
                  ('Flywheel', gear_name('driver'), 'gear-42T-m1p5-driver.stl')] + \
                 [p for p in PRINTS_V5 if not p[1].startswith(('Hood (', 'Upper wheel', 'Gear '))]
 
+    # ---- +x side plate as a 3 mm CO2 laser part (2026-12-07) ----
+    # Through-cut only, so three printed features change (the Fusion body stays the printed version):
+    #   - the 1.0 outward boss round the feed bearing goes: a DIN 988 14x20x1.0 shim ring takes its place;
+    #   - the 4 pegs become Ø3.9 holes for pressed Ø4 x 6 dowel pins (3 in the plate, 3 out into the channel holes).
+    #     M4 screws there were checked and rejected: at pegs 3 and 4 a button head reaches the hood (0.0-0.4 mm);
+    #   - the backstop hook recesses go: the tab slots stay as cut. The +x hooks no longer latch; the bar is still
+    #     trapped in x between the plates (tabs end flush at x 21.5), and the -x hooks still latch.
+    LASER_PEG_HOLE = 3.9
+
+    def laser_plate_px_v6(path=V6_DIR + r'\laser\side-plate-plus-x-3mm-v6.svg', tol_mm=0.005):
+        """SVG (mm, 1:1, red 0.1 hairlines, no kerf offset) from the +x plate's inner face at x PLATE_PX[0]: exact
+        circles for round holes, every other edge as a polyline within tol_mm. Seen from -x (inside)."""
+        pl = [b for b in occ_by_name('Side Plates').bRepBodies if b.name == 'Side plate +x'][0]
+        faces = [f for f in pl.faces if isinstance(f.geometry, adsk.core.Plane)
+                 and abs(abs(f.geometry.normal.x) - 1) < 1e-6 and abs(f.pointOnFace.x * 10 - PLATE_PX[0]) < 1e-3]
+        face = max(faces, key=lambda f: f.area)
+        bb = face.boundingBox
+        y0, z1 = bb.minPoint.y * 10, bb.maxPoint.z * 10
+        W, H = (bb.maxPoint.y - bb.minPoint.y) * 10, (bb.maxPoint.z - bb.minPoint.z) * 10
+        sx = lambda y, z: (y - y0, z1 - z)
+        out, report = [], []
+        for loop in face.loops:
+            ces = list(loop.coEdges)
+            g0 = ces[0].edge.geometry
+            if len(ces) == 1 and isinstance(g0, adsk.core.Circle3D):
+                cx, cy = sx(g0.center.y * 10, g0.center.z * 10)
+                out.append(f'<circle cx="{cx:.4f}" cy="{cy:.4f}" r="{g0.radius * 10:.4f}"/>')
+                report.append(('circle', round(g0.radius * 20, 3), (round(g0.center.y * 10, 2), round(g0.center.z * 10, 2))))
+                continue
+            pts = []
+            for ce in ces:
+                ev = ce.edge.evaluator
+                _, p0, p1 = ev.getParameterExtents()
+                _, strokes = ev.getStrokes(p0, p1, tol_mm / 10)
+                q = [sx(p.y * 10, p.z * 10) for p in strokes]
+                if ce.isOpposedToEdge:
+                    q.reverse()
+                pts += q if not pts else q[1:]
+            out.append('<path d="M' + ' L'.join(f'{x:.4f},{y:.4f}' for x, y in pts) + ' Z"/>')
+            report.append(('outline' if loop.isOuter else 'cutout', len(pts),
+                           tuple(round(v, 1) for v in (min(p[0] for p in pts), max(p[0] for p in pts)))))
+        for a, o in PEGS:
+            py, pz = at(a, o)
+            cx, cy = sx(py, pz)
+            out.append(f'<circle cx="{cx:.4f}" cy="{cy:.4f}" r="{LASER_PEG_HOLE / 2:.4f}"/>')
+            report.append(('peg pin hole', LASER_PEG_HOLE, (round(py, 2), round(pz, 2))))
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.3f}mm" height="{H:.3f}mm" viewBox="0 0 {W:.3f} {H:.3f}">\n'
+               f'<!-- shooter v6 side plate +x, 3 mm birch ply or POM, cut lines only, 1:1 mm, no kerf offset. '
+               f'Seen from inside (-x); every feature is through, so either face can go out. -->\n'
+               '<g fill="none" stroke="#ff0000" stroke-width="0.1">\n' + '\n'.join(out) + '\n</g>\n</svg>\n')
+        with open(path, 'w', encoding='utf-8') as fh:
+            fh.write(svg)
+        print(f'{path}: {W:.2f} x {H:.2f} mm')
+        for r in report:
+            print(' ', r)
+
     def export_v6(folder=V6_DIR + r'\print-v6'):
         """STLs (not yet laid flat). Every body is looked up first (sub-components included), so a missing one stops
         before any file is written."""
