@@ -4,6 +4,9 @@ Writes rex-chain-sprocket-<N>T.stl and .step. Tooth form per ISO 606."""
 import sys, math, pathlib
 import cadquery as cq
 
+# Small sizes (under 12T) have no room for a hub inside the chain: the hub sits past the
+# chain's pins on a thin neck, with a 45 deg cone so it prints teeth down without support.
+
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 14
 P, ROLLER = 8.0, 5.0
 PLATE, LENGTH = 2.7, 10.8        # tooth width (chain is 3.0 inside), overall with hub
@@ -12,8 +15,17 @@ INSERT_D = 4.0                   # M3 heat-set insert, for an M3 set screw on a 
 SEAT_R = ROLLER / 2 + 0.1        # 0.1 print clearance
 R = P / 2 / math.sin(math.pi / N)
 OD = min(2*R + 3.9, 2*R + 1.25*P - ROLLER)
-HUB_D = min(26.0, 2*R - 7.11 - 2.5)   # stays inside the chain's side plates
-assert HUB_D >= 20, 'too few teeth for this hub'
+PLATE_H, PIN_W = 7.11, 8.6       # 05B side plate height, width over the pins (max)
+if N == 7: OD = 22.0
+HUB_D = min(26.0, 2*R - PLATE_H - 2.5)   # stays inside the chain's side plates
+SMALL = HUB_D < 20
+if SMALL:
+    HUB_D = 20.0
+    NECK_D = min(14.0, 2*(R*math.cos(math.pi/N) - PLATE_H/2) - 0.3)   # 0.15 clear of straight-sided plates
+    assert NECK_D >= BORE_D + 0.8, 'too few teeth for an 8 mm REX bore'
+    CONE0 = PLATE/2 + PIN_W/2 + 0.4                    # hub starts past the pins
+    CONE1 = CONE0 + (HUB_D - NECK_D)/2
+    LENGTH = round(CONE1 + 7.0, 1)
 
 def build():
     a = math.radians(180 - (140 - 90/N)/2)            # end of the roller seat
@@ -41,14 +53,19 @@ def build():
               .threePointArc(rot(M, k), rot(T, k))
               .threePointArc(rot((ro*math.cos(half), ro*math.sin(half)), k), rot(mir(T), k+1)))
     teeth = w.close().extrude(PLATE)
-    # bevel both tooth sides so the chain finds its way on
+    # bevel both tooth sides so the chain finds its way on (45 deg on the bed side: no droop)
     c = 0.6
-    bev = (cq.Workplane('XZ').polyline([(0,0),(ro-2,0),(ro,c),(ro,PLATE-c),(ro-2,PLATE),(0,PLATE)])
+    bev = (cq.Workplane('XZ').polyline([(0,0),(ro-c,0),(ro,c),(ro,PLATE-c),(ro-2,PLATE),(0,PLATE)])
            .close().revolve(360, (0,0,0), (0,1,0)))
-    s = teeth.intersect(bev).union(cq.Workplane('XY').circle(HUB_D/2).extrude(LENGTH).faces('>Z').edges().chamfer(0.5))
+    if SMALL:
+        hub = (cq.Workplane('XZ').polyline([(0,0),(NECK_D/2,0),(NECK_D/2,CONE0),(HUB_D/2,CONE1),
+               (HUB_D/2,LENGTH-.5),(HUB_D/2-.5,LENGTH),(0,LENGTH)]).close().revolve(360, (0,0,0), (0,1,0)))
+    else:
+        hub = cq.Workplane('XY').circle(HUB_D/2).extrude(LENGTH).faces('>Z').edges().chamfer(0.5)
+    s = teeth.intersect(bev).union(hub)
     bore = (cq.Workplane('XY').polygon(6, BORE_AF/math.cos(math.pi/6)).extrude(LENGTH)
             .intersect(cq.Workplane('XY').circle(BORE_D/2).extrude(LENGTH)))
-    zc = (PLATE + LENGTH)/2                            # screw square to a flat (flats at 30 deg + 60k)
+    zc = ((CONE1 if SMALL else PLATE) + LENGTH)/2                            # screw square to a flat (flats at 30 deg + 60k)
     screw = (cq.Workplane('YZ').center(0, zc).circle(INSERT_D/2).extrude(HUB_D)
              .rotate((0,0,0), (0,0,1), 30))
     return s.cut(bore).cut(screw)
@@ -67,7 +84,14 @@ if __name__ == '__main__':
         worst = max(worst, vol(s, roll(q[0]+dx*math.cos(th)-dy*math.sin(th), q[1]+dx*math.sin(th)+dy*math.cos(th))))
     shaft = (cq.Workplane('XY').polygon(6, 7/math.cos(math.pi/6)).extrude(20).intersect(cq.Workplane('XY').circle(4).extrude(20)))
     print('overlap mm3: roller seating/unseating %.4f, REX shaft %.4f' % (worst, vol(s, shaft)))
-    assert s.solids().size() == 1 and worst < 1e-3
+    # chain wrapped on the sprocket: straight-sided side plates, both faces, out to the pin width
+    k = math.pi/N
+    z0, z1 = PLATE/2 - PIN_W/2, PLATE/2 + PIN_W/2
+    plates = (cq.Workplane('XY').center(R*math.cos(k), 0).slot2D(P + PLATE_H, PLATE_H, 90).extrude(z1-z0).translate((0,0,z0))
+              .cut(cq.Workplane('XY').rect(99,99).extrude(3.0).translate((0,0,PLATE/2-1.5))))
+    clash = max(vol(s, plates.rotate((0,0,0),(0,0,1), math.degrees(k*(2*i+1)))) for i in range(N))
+    print(f'side plate clash {clash:.4f} mm3, hub dia {HUB_D}, length {LENGTH}' + (f', neck dia {NECK_D:.2f}, cone {CONE0:.2f}..{CONE1:.2f}' if SMALL else ''))
+    assert s.solids().size() == 1 and worst < 1e-3 and clash < 1e-3
     out = str(pathlib.Path(__file__).with_name(f'rex-chain-sprocket-{N}T'))
     cq.exporters.export(s, out+'.stl', tolerance=0.01, angularTolerance=0.1)
     cq.exporters.export(s, out+'.step')
