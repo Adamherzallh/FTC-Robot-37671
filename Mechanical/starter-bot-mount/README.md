@@ -15,9 +15,9 @@ Its intake, the 264 mm roller shaft, its shooter with both uprights and ramp she
 ## Make
 | File | How |
 |---|---|
-| laser/side-frame-left-6mm.svg, side-frame-right-6mm.svg | **6 mm birch ply**, drawn as seen from outside the robot, no kerf offset. Bearing holes are 14.0: cut one test hole first |
-| laser/shooter-side-plate-minus-x-4mm.svg, shooter-side-plate-plus-x-3mm.svg | Shooter v6 plates as flat parts, drawn from inside (-x side). Thickness is fixed by the shooter: don't go thicker. Peg holes 3.9 for pressed 4 mm dowels. +x needs a 14x20x1 shim under the feed bearing flange |
-| laser/shooter-guide-pin-ring-4mm.svg | 8 mm ring, glued outside the -x plate round the 4 mm guide pin (replaces the printed boss). Not strength checked |
+| laser/side-frame-left-6mm.svg, side-frame-right-6mm.svg | **6 mm birch ply**, drawn as seen from outside the robot, no kerf offset. Bearing holes are 14.0: cut one test hole first. The two front guide holes have only 1.75 mm of wood to the front edge: use washers and don't overtighten |
+| laser/shooter-side-plate-minus-x-4mm.svg, shooter-side-plate-plus-x-3mm.svg | Shooter v6 plates as flat parts, both drawn as seen from +x: mark the top face when cut, it goes inward on the -x plate and outward on the +x plate. Thickness is fixed by the shooter: don't go thicker. Peg holes 3.9 for pressed 4x6 dowels (glue them on the -x plate, only 2 mm reaches the channel). +x needs a 14x20x1 shim under the feed bearing flange |
+| laser/shooter-guide-pin-ring-4mm.svg | 8 mm ring, glued outside the -x plate round the 4 mm guide pin (replaces the printed boss). Pin hole 3.9 in plate and ring, test the press on scrap, glue the pin. Not strength checked, and ply holds the pin less stiffly than V6.md asks for |
 | print/transfer-main-left, transfer-main-right, feed-connector, front-guide-left, front-guide-right | PETG, 4 walls, 25% cubic, tree supports, brim. Transfer halves lie on their flat outer side (print/last-5-parts-H2D.3mf) |
 | print/hood-wall, hood-body | replace the v6 ones |
 

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="8mm" height="8mm" viewBox="0 0 8 8">
 <!-- Ring for the guide pin, 4 mm sheet, glue outside the -x plate. 1:1 mm, no kerf offset. -->
 <g fill="none" stroke="#ff0000" stroke-width="0.1">
-<circle cx="4" cy="4" r="2"/>
+<circle cx="4" cy="4" r="1.95"/>
 <circle cx="4" cy="4" r="4"/>
 </g>
 </svg>
