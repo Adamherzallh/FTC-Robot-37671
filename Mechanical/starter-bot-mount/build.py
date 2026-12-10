@@ -6,7 +6,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 I = lambda n: cq.importers.importBrep(f'{HERE}/src/{n}.brep').val()
 # ---- change these to match the real robot and hardware ----
 INSIDE = 264.0          # between the two long rails
-SHEET = 3.0             # side-frame sheet
+SHEET = 6.0             # side-frame sheet, birch ply. Belts, pulleys and bearings outside the frames sit SHEET-3 further out than at 3 mm
+GATE_T = 3.0            # servo gate plate sheet
 M4AF, M4T = 7.2, 5.2    # slot for goBILDA M4 locknut, 7 AF x 5
 M3AF, M3T = 5.7, 2.7    # slot for plain M3 nut, 5.5 AF x 2.4
 WEB = 3.2               # plastic between joint face and M4 nut
@@ -128,7 +129,7 @@ def gate_plate():                              # flat 3 mm, y 38..41, under the 
     from shapely.geometry import Point
     P = shapely.unary_union([Point(*q).buffer(r) for q, r in ((RH[0],7),(RH[1],7),(GATE3,7))] +
         [shapely.box(GP[0]-21.5, GP[1]-45.5, GP[0]+21.5, GP[1]+19)]).convex_hull.simplify(.02)
-    p = ext([q for q in P.exterior.coords][:-1], 38, 38+SHEET)
+    p = ext([q for q in P.exterior.coords][:-1], 38, 38+GATE_T)
     for c in (RH[0], RH[1], GATE3, *GS): p = p.cut(ycyl(*c, 2.15, 30, 50))
     return one(p.cut(ycyl(*GP, 7.5, 30, 50)))  # servo block bearing boss
 def gate_finger(deg=0):
@@ -207,7 +208,7 @@ if __name__ == '__main__':
         bb = s.BoundingBox(); print(f'{n:22}{bb.xlen:7.1f}{bb.ylen:7.1f}{bb.zlen:7.1f}  {s.Volume()/1000:7.1f} cm3')
         if n[:4] != 'hood': A.add(cq.Workplane(obj=s), name=n)
         s.exportBrep(f'{HERE}/src/out-{n}.brep')
-        if 'frame' in n or 'plate' in n: print('   svg', svg(s, f'{HERE}/laser/{n}-{SHEET:g}mm.svg'))
+        if 'frame' in n or 'plate' in n: print('   svg', svg(s, f'{HERE}/laser/{n}-{SHEET if 'frame' in n else GATE_T:g}mm.svg'))
         else:
             q = s if LAY[n] is None else s.rotate(V(0,0,0), V(*LAY[n][0]), LAY[n][1]); b = q.BoundingBox()
             q.moved(cq.Location(V(-b.xmin,-b.ymin,-b.zmin))).exportStl(f'{HERE}/print/{n}.stl', .04, .15)
