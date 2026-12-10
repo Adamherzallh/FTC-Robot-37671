@@ -11,7 +11,8 @@ N = int(sys.argv[1]) if len(sys.argv) > 1 else 14
 P, ROLLER = 8.0, 5.0
 PLATE, LENGTH = 2.7, 10.8        # tooth width (chain is 3.0 inside), overall with hub
 BORE_AF, BORE_D = 7.25, 8.25     # same REX fit as rex-hex-sleeve.js
-INSERT_D = 4.0                   # M3 heat-set insert, for an M3 set screw on a REX flat
+SCREW_D = 3.4                    # M3 set screw on a REX flat, through a plain M3 nut (5.5 AF x 2.4)
+NUT_AF, NUT_T = 5.7, 2.7         # nut slot, open at the hub end
 SEAT_R = ROLLER / 2 + 0.1        # 0.1 print clearance
 R = P / 2 / math.sin(math.pi / N)
 OD = min(2*R + 3.9, 2*R + 1.25*P - ROLLER)
@@ -66,9 +67,12 @@ def build():
     bore = (cq.Workplane('XY').polygon(6, BORE_AF/math.cos(math.pi/6)).extrude(LENGTH)
             .intersect(cq.Workplane('XY').circle(BORE_D/2).extrude(LENGTH)))
     zc = ((CONE1 if SMALL else PLATE) + LENGTH)/2                            # screw square to a flat (flats at 30 deg + 60k)
-    screw = (cq.Workplane('YZ').center(0, zc).circle(INSERT_D/2).extrude(HUB_D)
+    screw = (cq.Workplane('YZ').center(0, zc).circle(SCREW_D/2).extrude(HUB_D)
              .rotate((0,0,0), (0,0,1), 30))
-    return s.cut(bore).cut(screw)
+    r0 = 5.2 if SMALL else 5.8                             # plastic between the REX flat and the nut
+    nut = (cq.Workplane('XY').box(NUT_T, NUT_AF, LENGTH, centered=(False, True, False))
+           .translate((r0, 0, zc - NUT_AF/math.sqrt(3) - .1)).rotate((0,0,0), (0,0,1), 30))
+    return s.cut(bore).cut(screw).cut(nut)
 
 if __name__ == '__main__':
     s = build()
