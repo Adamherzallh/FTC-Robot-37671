@@ -111,11 +111,38 @@ def frame(side):
     h = lambda x,z,d: ycyl(x, z, d/2, y0-1, y1+1)
     for c in (C40, C212, CB, C73, C13): p = p.cut(h(*c, 14.0))
     for c in BH+FH+RH+SH+STAND: p = p.cut(h(*c, 4.3))
+    if not L: p = p.cut(h(*GATE3, 4.3))
     c = CM if L else M9                        # motor on 1201-0043-0002
     p = p.cut(h(*c, 31.0))                     # motor screw heads sit inside this hole, clear of the pulley
     for a in (-1, 1):
         for b in (-1, 1): p = p.cut(h(c[0]+16*a, c[1]+16*b, 4.3))
     return one(p)
+
+# ---- servo gate: finger through the 20 mm gap between the rear arms ----
+GP = (25., 86.)                                # servo axis
+GATE_OPEN = 34                                 # degrees, tip swings down
+GATE3 = (56., 56.)                             # third standoff, to the right side frame
+GS = [(GP[0]+a, z) for a in (-16, 16) for z in (GP[1]-16, GP[1]-40)]   # block 1805-0043-0001, M4
+def gate_plate():                              # flat 3 mm, y 38..41, under the right arm standoffs
+    import shapely
+    from shapely.geometry import Point
+    P = shapely.unary_union([Point(*q).buffer(r) for q, r in ((RH[0],7),(RH[1],7),(GATE3,7))] +
+        [shapely.box(GP[0]-21.5, GP[1]-45.5, GP[0]+21.5, GP[1]+19)]).convex_hull.simplify(.02)
+    p = ext([q for q in P.exterior.coords][:-1], 38, 38+SHEET)
+    for c in (RH[0], RH[1], GATE3, *GS): p = p.cut(ycyl(*c, 2.15, 30, 50))
+    return one(p.cut(ycyl(*GP, 7.5, 30, 50)))  # servo block bearing boss
+def gate_finger(deg=0):
+    import shapely
+    from shapely.geometry import LineString
+    a = math.radians(-24); tip = (CB[0]+58*math.cos(a), CB[1]+58*math.sin(a))
+    F = LineString([GP, (4, 92), (-20, 90), tip]).buffer(4).simplify(.01)
+    g = ext([q for q in F.exterior.coords][:-1], -7.5, 3.5)
+    g = g.fuse(ycyl(*GP, 7.4, -7.5, 30.4)).fuse(ycyl(*GP, 16, 25.4, 30.4))
+    cone = cq.Solid.makeCone(7.4, 11, 3.6, V(GP[0],21.8,GP[1]), V(0,1,0)); g = g.fuse(cone)
+    for i in (-8, 8):
+        for j in (-8, 8): g = g.cut(ycyl(GP[0]+i, GP[1]+j, 2.15, 20, 31)).cut(ycyl(GP[0]+i, GP[1]+j, 3.8, 20, 25.4))
+    g = one(g.clean())
+    return g.rotate(V(GP[0],0,GP[1]), V(GP[0],1,GP[1]), -deg) if deg else g
 
 CASE = [(-7.2,38.4),(9.3,81.5),(32.7,21.5),(37.3,132.8),(47.8,71.2),(64.7,114.0)]
 JOINT = [(120.45,11.53),(113.36,42.31),(98.54,70.21),(77.02,93.32)]
@@ -144,6 +171,7 @@ def parts():
     P = dict(mains()); P['feed-connector'] = connector()
     P['front-guide-left'], P['front-guide-right'] = guide(-1), guide(1)
     P['side-frame-left'], P['side-frame-right'] = frame(-1), frame(1)
+    P['gate-finger'], P['gate-plate'] = gate_finger(), gate_plate()
     P['hood-wall'], P['hood-body'] = hood()
     return P
 
@@ -174,12 +202,12 @@ def svg(p, path):
 if __name__ == '__main__':
     P = parts(); A = cq.Assembly(name='starter-bot-mount')
     LAY = {'transfer-main-left':None,'transfer-main-right':None,'feed-connector':None,'front-guide-left':None,'front-guide-right':None,
-           'hood-wall':((0,1,0),-90),'hood-body':((0,1,0),90)}
+           'hood-wall':((0,1,0),-90),'hood-body':((0,1,0),90),'gate-finger':((1,0,0),-90)}
     for n, s in P.items():
         bb = s.BoundingBox(); print(f'{n:22}{bb.xlen:7.1f}{bb.ylen:7.1f}{bb.zlen:7.1f}  {s.Volume()/1000:7.1f} cm3')
         if n[:4] != 'hood': A.add(cq.Workplane(obj=s), name=n)
         s.exportBrep(f'{HERE}/src/out-{n}.brep')
-        if 'frame' in n: print('   svg', svg(s, f'{HERE}/laser/{n}-{SHEET:g}mm.svg'))
+        if 'frame' in n or 'plate' in n: print('   svg', svg(s, f'{HERE}/laser/{n}-{SHEET:g}mm.svg'))
         else:
             q = s if LAY[n] is None else s.rotate(V(0,0,0), V(*LAY[n][0]), LAY[n][1]); b = q.BoundingBox()
             q.moved(cq.Location(V(-b.xmin,-b.ymin,-b.zmin))).exportStl(f'{HERE}/print/{n}.stl', .04, .15)

@@ -38,6 +38,16 @@ Take the four wheels off first. Screws go in from inside the rail, and the key r
 - M4 slots fit the 7 AF x 5 locknut, M3 slots a 5.5 AF x 2.4 plain nut. Nuts must go in before the parts are joined.
 - Intake shaft cut to 240 mm, 2x 8x14x5 flanged bearings, put in from the rail side of the guides.
 
+## Servo gate
+Holds the top ball at the start of the bend until you shoot. The finger comes up through the 20 mm gap between the two rear arms.
+- Cut laser/gate-plate-3mm.svg. Print print/gate-finger (PETG, 100% infill).
+- 1x goBILDA 2000 series servo (torque version 2000-0025-0002 suggested), 1x servo block kit 3217-0001-2501.
+- Plate goes between the right arm and its two upper standoffs, so those two are **53 mm, not 56** (plate is 3 mm). Third 53 mm standoff goes from the plate to the right side frame.
+- 4x M4x10 plate to block, 4x M4x8 finger to the servo hub, 2x M4 (x10 plate, x8 frame) for the third standoff.
+- Closed = 0 deg, open = tip 34 deg down. Set the hub spline so closed sits level before you screw on the finger.
+- Config name suggested: `gate`. Code: stop the Transfer before closing, because the finger lifts into any ball sitting over the gap. Open before you run the Transfer to shoot.
+- In CAD the closed finger blocks the 71.1 mm ball and the open finger doesn't touch it. Holding force and servo load not tested.
+
 ## Order
 Nuts first. Fit motors to the mounts before the mounts go on the frames. Build Transfer, frames, shafts and belts as one unit, lower it in over the flat cross channel, then the rail screws, then the shooter.
 
