@@ -64,7 +64,7 @@ Take the four wheels off first. Screws go in from inside the rail, and the key r
 
 ## Outer side covers
 One 3 mm plate down each side, over the tyres, hubs, rear motors and side frames. Material not chosen yet (clear polycarbonate or ply). Made by `side_covers.py`.
-- **Move all four wheels 5 mm in first:** slide each wheel's 32 mm hub 5 mm inward along its axle, so the wheel's inner face sits 2.9 mm from the rail. The axle end then sits 5 mm into the wheel's centre. Check on the real robot how the hub is held on the axle.
+- **Move all four wheels 5 mm in first:** loosen the pinch screw on each wheel's clamping hub, slide wheel and hub 5 mm toward the rail, re-tighten. The wheel's inner face then sits 2.9 mm from the rail and the axle end 5 mm into the wheel's centre. Measure at least 2 mm to the rail screw heads and spin each wheel by hand.
 - Cut laser/side-cover-left-3mm.svg and side-cover-right-3mm.svg (DXF too), drawn as seen from outside. 378 x 175 mm, 661 cm2 each.
 - Outer face 226.7 mm from the robot centre line, 2 mm outside the moved tyres. Robot is 453.5 mm wide, limit 457.2. Bottom edge at z -5, 30.6 mm above the floor, so the top two thirds of each tyre is covered.
 - Left side hangs on 6 points, right side on 5:
