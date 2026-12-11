@@ -7,31 +7,37 @@ def info(k):
     """label, colour"""
     OR=(.93,.45,.08);BL=(.13,.42,.83);GR=(.16,.62,.33);YE=(.95,.74,.08);DK=(.17,.18,.21);MT=(.60,.64,.70);BR=(.83,.6,.2);RD=(.82,.15,.15);PU=(.5,.3,.72);TE=(.05,.58,.6)
     if k in A:
-        T=[('joint insert','M3 heat-set insert',BR),('case insert','M3 x 5.7 heat-set insert',BR),('case screw','M3 x 25 button head',DK),('Gear case','Gear case (printed)',PU),('Hood wall','Hood wall (printed)',BL),('Hood body','Hood body (printed)',BL),('Gear 42T','42T gear',YE),('Gear 33T m1.5 idler 1','33T gear, lower (idler 1)',YE),('Gear 33T m1.5 idler 2','33T gear, upper (idler 2)',YE),('Gear 14T','14T gear',YE),('Shaft 8mm REX 172','8 mm REX shaft, 172.9 mm',MT),('Shaft 8mm REX feed','8 mm REX shaft, 171.4 mm',MT),('Shaft 8mm REX upper','8 mm REX shaft, 115 mm',MT),('Rhino','96 mm Rhino wheel',DK),('Sonic','Sonic hub 1309-0016-4008',MT),('Wheel sleeve','Wheel sleeve (printed)',OR),('E-clip Ø8','E-clip, 8 mm pin',RD),('E-clip','E-clip, 8 mm REX',RD),('Sprocket','14T sprocket 3302-4008-0014',YE),('Bearing 1611','Bearing 1611-0514-4008',MT),('Bearing MR148','Bearing MR148ZZ',MT),('Gecko','32 mm Gecko wheel',GR),('Chain 32','Chain, 32 links',DK),('Chain 56','Chain, 56 links',DK),('5203-2402','Motor 5203-2402-0001',YE),('5203 output',None,MT),('Motor rear','Motor sleeve (printed)',OR),('Screw ISO','M3 x 14 socket head',DK),('Upper wheel','48 mm top wheel (printed, TPU tyre)',GR),('Shim Ø10x0.7','Shim 10 x 0.7',TE),('Shim Ø10x0.4','Shim 10 x 0.4',TE),('Servo pinion','27T servo gear (printed)',YE),('Hub-shaft','Servo hub 1910-0025-0812',MT),('M4x8','M4 x 8',DK),('Servo block','Servo block 1805-0043-0001',MT),('Servo 2000','Servo 2000-0025-0003',DK),('Feed backstop','Feed backstop (printed)',OR),('M5 hex','M5 hex standoff, 120.4 mm',MT),('Guide pin','Guide pin, 4 x 30 dowel',RD),('M5x12','M5 x 12',DK),('M5x10','M5 x 10 + washer',DK),('Side plate -x','Left side plate',TE),('Side plate +x','Right side plate',TE),('goBILDA 1121-0009','U-channel 1121-0009-0240',MT),('goBILDA 1121-0007','U-channel 1121-0007-0192',MT)]
+        T=[('joint insert','M3 nut',BR),('case insert','M3 nut',BR),('dowel','Dowel, 4 x 6 mm',RD),('pin ring','Guide pin ring, 8 mm (cut)',PU),('feed shim','Shim 14 x 20 x 1',OR),('case screw','M3 x 25 button head',DK),('Gear case','Gear case (printed)',PU),('Hood wall','Hood wall (printed)',BL),('Hood body','Hood body (printed)',BL),('Gear 42T','42T gear',YE),('Gear 33T m1.5 idler 1','33T gear, lower (idler 1)',YE),('Gear 33T m1.5 idler 2','33T gear, upper (idler 2)',YE),('Gear 14T','14T gear',YE),('Shaft 8mm REX 172','8 mm REX shaft, 172.9 mm',MT),('Shaft 8mm REX feed','8 mm REX shaft, 171.4 mm',MT),('Shaft 8mm REX upper','8 mm REX shaft, 115 mm',MT),('Rhino','96 mm Rhino wheel',DK),('Sonic','Sonic hub 1309-0016-4008',MT),('Wheel sleeve','Wheel sleeve (printed)',OR),('E-clip Ø8','E-clip, 8 mm pin',RD),('E-clip','E-clip, 8 mm REX',RD),('Sprocket','14T sprocket 3302-4008-0014',YE),('Bearing 1611','Bearing 1611-0514-4008',MT),('Bearing MR148','Bearing MR148ZZ',MT),('Gecko','32 mm Gecko wheel',GR),('Chain 32','Chain, 32 links',DK),('Chain 56','Chain, 56 links',DK),('5203-2402','Motor 5203-2402-0001',YE),('5203 output',None,MT),('Motor rear','Motor sleeve (printed)',OR),('Screw ISO','M3 x 14 socket head',DK),('Upper wheel','48 mm top wheel (printed, TPU tyre)',GR),('Shim Ø10x0.7','Shim 10 x 0.7',TE),('Shim Ø10x0.4','Shim 10 x 0.4',TE),('Servo pinion','27T servo gear (printed)',YE),('Hub-shaft','Servo hub 1910-0025-0812',MT),('M4x8','M4 x 8',DK),('Servo block','Servo block 1805-0043-0001',MT),('Servo 2000','Servo 2000-0025-0003',DK),('Feed backstop','Feed backstop (printed)',OR),('M5 hex','M5 hex standoff, 120.4 mm',MT),('Guide pin','Guide pin, 4 x 30 dowel',RD),('M5x12','M5 x 12',DK),('M5x10','M5 x 10 + washer',DK),('Side plate -x','Left side plate, 4 mm (cut)',TE),('Side plate +x','Right side plate, 3 mm (cut)',TE),('goBILDA 1121-0009','U-channel 1121-0009-0240',MT),('goBILDA 1121-0007','U-channel 1121-0007-0192',MT)]
         if k.startswith('Spacer'):return 'Spacer '+re.search(r'[\d.]+',k).group()+' mm (printed)',OR
         if k.startswith('Pin '):return 'Steel pin 8 x 26.9, grooved',MT
         for p,l,c in T:
             if k.startswith(p):return l,c
         raise KeyError(k)
-    X={'ml':('Left box (printed)',BL),'mr':('Right box (printed)',BL),'fl':('Left front (printed)',GR),'fr':('Right front (printed)',GR),'pl':('Left inner plate (cut)',TE),'pr':('Right inner plate (cut)',TE),'con':('Connector (printed)',OR),'h180':('Motor, 1620 rpm',YE),'h69':('Motor, 1620 rpm',YE),'h150':('8 mm REX shaft, 328 mm',MT),'h13':('8 mm REX shaft, 216 mm',MT),'h200':('Star hub (printed) + 6 tubes',GR),'h25':('36T gear',YE),'h99':('36T gear',YE),'belt80':('Belt, shaft 1 to intake',DK),'belt70a':('Belt 70T, shaft 1 to 2',DK),'belt70b':('Belt 70T, shaft 2 to 3',DK),'belt85':('Belt 85T, motor to shaft 5',DK),'belt120':('Belt, motor to intake',DK)}
+    X={'ml':('Left box (printed)',BL),'mr':('Right box (printed)',BL),'fl':('Left front guide (printed)',GR),'fr':('Right front guide (printed)',GR),'pl':('Left side frame, with standoffs from F3',TE),'pr':('Right side frame, with standoffs from F3',TE),'con':('Connector (printed)',OR),'h180':('Motor, 1620 rpm',YE),'h69':('Motor, 1620 rpm',YE),'h150':('8 mm REX shaft, 240 mm',MT),'h13':('8 mm REX shaft, 222 mm',MT),'h200':('Star hub (printed) + 6 tubes',GR),'h25':('36T gear',YE),'h99':('36T gear',YE),'belt80':('Belt, shaft 1 to intake',DK),'belt70a':('Belt 70T, shaft 1 to 2',DK),'belt70b':('Belt 70T, shaft 2 to 3',DK),'belt85':('Belt 85T, motor to shaft 5',DK),'belt120':('Belt, motor to intake',DK)}
+    X.update(gplate=('Gate plate, 3 mm (cut)',TE),gblock=('Servo block kit 3217-0001-2501',MT),gservo=('goBILDA 2000 servo',DK),ghub=('Servo hub (in the block kit)',MT),gfinger=('Gate finger (printed)',RD),gsi=('M4 x 10',DK),gso=('M4 x 12',DK),mtL=('Motor mount 1201-0043-0002',GR),mtR=('Motor mount 1201-0043-0002',GR),ibL=('8x14x5 flanged bearing',MT),ibR=('8x14x5 flanged bearing',MT))
     if k in X:return X[k]
-    if k in('h40','h212','h165','h73'):return '8 mm REX shaft, 216 mm',MT
+    if k[:2] in('rs','rc','hs','hc'):return None,{'rs':OR,'rc':DK,'hs':BR,'hc':DK}[k[:2]]
+    if k[:2] in('bn','gn','fn'):return 'M4 nut',BR
+    if k[:3]=='gbs':return 'M4 x 10',DK
+    if k[:3]=='gfs':return 'M4 x 8',DK
+    if k[:2]=='ms':return 'M4 x 12',DK
+    if k in('h40','h212','h165','h73'):return '8 mm REX shaft, 222 mm',MT
     if k in IW:return '48 mm Gecko wheel',DK
     if k in W32:return '32 mm Gecko wheel',GR
     if k in('h181','h133','h182','h219'):return '28T GT2 pulley',MT
     if k in('h7','h12','h77','h91','h226','h230'):return '24T GT2 pulley',MT
-    if k[:2] in('ti','ri'):return 'M4 heat-set insert',BR
-    if k[:2]=='cs':return 'M4 x 12',DK
-    if k[:2]=='ss':return 'M4 x 10',DK
+    if k[:2] in('ti','ri'):return 'M4 nut',BR
+    if k[:2]=='cs':return 'M4 x 14',DK
+    if k[:2]=='ss':return 'M4 x 12',DK
     if k[:3]=='isp':
         v=np.array(B[k][0]);return f'Intake spacer {np.ptp(v[:,1]):.1f} mm',OR
     if k[:2]=='sp':v=np.array(B[k][0]);return f'Spacer, about {np.ptp(v[:,1]):.0f} mm',OR
     if k[:3]=='brg':return '8x14x5 bearing',MT
     if k[:2]=='so':v=np.array(B[k][0]);return f'M4 standoff {np.ptp(v[:,1]):.0f} mm',MT
-    if k[:2]=='po':return 'M4, about 10 long',DK
+    if k[:2]=='po':return 'M4 x 12',DK
     if k[:2]=='ar':return ('M4, about 40 long' if k[3]=='r' else 'M4 button head, about 35'),DK
-    if k[:2]=='bx':return 'M4 x 10',DK
-    if k[:2]=='fx':return 'M4 x 14 + nut',DK
+    if k[:2]=='bx':return 'M4 x 16',DK
+    if k[:2]=='fx':return 'M4 x 16 + washer',DK
     if k[0]=='m':return 'M4 x 8',DK
     if k[:4]=='star':return 'Star hub (printed)',GR
     if k[:4]=='tube':return 'Set of 6 tubes, 6 mm OD',RD
@@ -101,9 +107,9 @@ def cen(g,join):
 def step(i):
     s=S[i];j=s.get('join',0);base=names(s['base']);it=[(k,(0,0,0),bool(s.get('final')) or k in s['fresh'],j) for k in base];fin=list(it);ar=[]
     for g,pull in s['new']:
-        g=names(g);pull=tuple(map(float,pull))
+        g=names(g);pull=tuple(map(float,pull));still=not any(pull)
         it+=[(k,pull,True,j) for k in g];fin+=[(k,(0,0,0),True,j) for k in g]
-        if s.get('final'):continue
+        if s.get('final') or still:continue
         cl=[[k] for k in g] if 1<len(g)<=10 and all(max(pd(k)[3]-pd(k)[2])<45 for k in g) else [g]
         if len(cl)>1:
             seen=[];cc=[]

@@ -39,17 +39,28 @@ Take the four wheels off first. Screws go in from inside the rail, and the key r
 - Box to frame: 8x M4x16 + nut. Connector to Transfer: 8x M4x14 + nut. Shooter to connector: 10x M4x12 + nut.
 - Hood joint M3x14 and gear case M3x25 are unchanged, now with 10 plain M3 nuts.
 - M4 slots fit the 7 AF x 5 locknut, M3 slots a 5.5 AF x 2.4 plain nut. Nuts must go in before the parts are joined.
-- Guide to side frame: 4x M4x16 + nut (6 frame + 5 guide + 5 nut; CAD draws M4x12, which is too short). Test one first: the box is close to the upper left nut.
+- Guide to side frame: 4x M4x16 + nut (6 frame + 5 guide + 5 nut; CAD draws M4x12, which is too short). Test one first: the box is close to the upper left nut. A 0.8 washer under the head leaves the screw about 1 mm short of the nut's far side: use M4x18 if the locknut doesn't grip.
 - Intake shaft cut to 240 mm, 2x 8x14x5 flanged bearings, put in from the rail side of the guides.
 
 ## REV hubs
 - One hub on the outside of each side frame, above the rail: Control Hub right, Expansion Hub left, USB side up. Holes 3.4 mm at 128 x 88 (REV drawing REV-31-1153-DR, same for the Control Hub).
 - Each hub: 4x M3 standoff 15 mm, 4x M3x10 countersunk from the inside (countersink the wood, heads flush, fit them before the box goes on), 4x M3x14 + washer through the 9.7 mm hub corner.
 - The left hub needs the Starter Bot's battery tray gone from the left rail. The right hub has about 11 mm to the drive motor at its motor-port end. Cables are not in the CAD.
-- full-robot-starter-bot.step, robot-6mm-frames.f3d and the Fusion design don't have these holes yet.
+- In the Fusion design `Robot - 6mm frames` (version 4) and robot-6mm-frames.f3d. full-robot-starter-bot.step is older: no hubs, no hub holes, no pods.
+
+## Odometry pods (Fusion design only, not in the build guide)
+2x goBILDA 4-Bar Odometry Pod, 32 mm wheel, 3110-0001-0002. Arm 7.9 deg below level, so the wheel just touches the floor with the 104 mm drive wheels. Pinpoint computer not placed.
+| Pod | Where | Screws | Wheel contact point (Transfer frame, mm) |
+|---|---|---|---|
+| Forward | Inside the left rail, hole centre 216 mm from the rail front | 2x M4x10 down through the rail's top, on the two outer hole rows | x -54.7, y -158 |
+| Sideways | Inside the rear cross channel, on its 4 mm holes 20 mm right of the robot centre line | 2x M4x10 from behind, 36 and 68 mm above the floor | x 69.6, y -1.7 (0.3 mm from the centre line) |
+
+- No overlap with the rest of the CAD at ride height or with the wheel pushed fully up. Cables not in the CAD.
+- For code: robot centre between the four drive wheel axles is x -110.4, y -2. The forward pod is 156.0 left of it, the sideways pod 180.0 behind it. Measure on the real robot.
 
 ## Servo gate
 Holds the top ball at the start of the bend until you shoot. The finger comes up through the 20 mm gap between the two rear arms.
+- Build steps: `../assembly-guide/build-guide.pdf`, steps 35 to 39. The finger goes on after the right box, and both 36T gears stay loose until the halves are joined, because they can't pass the gate.
 - Cut laser/gate-plate-3mm.svg. Print print/gate-finger (PETG, 100% infill).
 - 1x goBILDA 2000 series servo (torque version 2000-0025-0002 suggested), 1x servo block kit 3217-0001-2501.
 - Plate goes between the right arm and its two upper standoffs, so those two are **53 mm, not 56** (plate is 3 mm). Third 53 mm standoff goes from the plate to the right side frame.

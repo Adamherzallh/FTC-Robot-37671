@@ -31,16 +31,17 @@ X=lambda d:(d,0,0);Y=lambda d:(0,d,0);Z=lambda d:(0,0,d)
 st('Strip the Starter Bot',rail+wheels,[(gone,Z(0))],L,'Red parts come off: the whole intake with its short channels on top of the rails, the 264 mm roller shaft, and the shooter with both uprights and the ramp sheets. The rails and both cross channels stay.',[])
 st('Wheels off, then measure the gap',rail,[([k for k in wheels if k.endswith('L')],Y(-170)),([k for k in wheels if k.endswith('R')],Y(170))],L,'Measure between the inner faces of the rails at the front, middle and back. Standoff length = (gap minus 204) / 2, then about 0.1 less. A 264.0 gap gives 30.0.',[(4,'Wheel (comes off)','@wheel 0L')],gap=1)
 fr=['@side-frame-left'];s=p('rail standoff L');hs=p('hub standoff L')
-st('Standoffs on both side frames',fr,[(s+hs,Y(-45)),(p('standoff scr L')+p('hub scr L'),Y(60))],(-.75,-1,.45),'Do this before the box goes on in steps 32 and 36. All screws go in from the inside. Countersink the 4 hub holes on the inside face so the M3 heads sit flush. The box covers some of them.',
+st('Standoffs on both side frames',fr,[(s+hs,Y(-45)),(p('standoff scr L')+p('hub scr L'),Y(60))],(-.75,-1,.45),'Do this before step @Left frame@. All screws go in from the inside. Countersink the 4 hub holes on the inside face so the M3 heads sit flush. The box covers some of them.',
   [(12,'M4 round standoff, 6 mm OD, length from F2','@rail standoff L0'),(12,'M4 x 12','@standoff scr L0'),(8,'M3 standoff, 15 mm (for the hubs)','@hub standoff L0'),(8,'M3 x 10 countersunk','@hub scr L0')],other='One side shown')
 st('Find the rail holes',['@rail L'],[],(.35,1,.35),'Use the 4 mm holes in the inner face. Measure from the front end of the rail to the middle of the hole; the first hole is 8 mm in. Mark the same holes on both rails.',[],dots=1)
-st('Lower the Transfer in',rail,[(mod,Z(170))],L,'Two people. Keep it level and go straight down over the flat cross channel. Keep wires and belts clear. If it binds, stop and do not force it: the standoffs may be too long.',[(1,'Transfer, steps 28 to 44','MOD')])
+st('Lower the Transfer in',rail,[(mod,Z(170))],L,'Two people. Keep it level and go straight down over the flat cross channel. Keep wires and belts clear. If it binds, stop and do not force it: the standoffs may be too long.',[(1,'Transfer, steps @8 M4 nuts into the left@ to @Connector on@','MOD')])
 on=rail+mod
 st('Screw the side frames to the rails',on,[(p('rail scr L'),Y(-75))],(-.6,-1,.35),'Put each screw in by hand from inside the rail. The key reaches it through the matching hole in the outer face. Start all 12, 6 on each side, before you tighten any. The picture shows them outside the rail so you can see them.',[(12,'M4 x 8','@rail scr L0')])
 on=on+p('rail scr')
 st('Screw the front guides to the rails',on,[(p('guide rail scr L'),Y(-75))],(-1,-.8,.35),'Same way as F6, 4 on each side. The nuts are already in the guides. Now tighten everything, frames first.',[(8,'M4 x 14','@guide rail scr L0'),(8,'M4 nut, already in the guides','@guide nut L0')])
 on=on+p('guide rail scr')
 st('Hubs, then the wheels',on,[(p('hub R')[:1],Y(90)),(p('hub L')[:1],Y(-90))],(-.8,1,.5),'Control Hub on the right, Expansion Hub on the left, USB side up. Both hubs have the same 128 x 88 mm holes. Put the wheels back last.',[(2,'REV hub','@hub R'),(8,'M3 x 14 + washer','@hub scr R0'),(4,'Wheel','@wheel 0L')],final=wheels)
+for q_ in S:q_['note']=draw.fill(q_['note']);q_['parts']=[(n_,draw.fill(l_),k_) for n_,l_,k_ in q_['parts']]
 TB={1:['Where to measure',('Rail inner face','to inner face'),('CAD gap','264.0 mm'),('Standoff','30.0 mm')],3:['From the rail front|Height above floor',('Guide: 16, 32','36 and 68'),('Frame: 200, 352','36 and 68'),('Frame: 248','36 only'),('Frame: 264','68 only')]}
 def draw_all(sel):
     for i in sel:

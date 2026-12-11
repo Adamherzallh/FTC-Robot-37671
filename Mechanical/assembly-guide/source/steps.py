@@ -1,5 +1,5 @@
 import pickle,numpy as np
-A,B,PL=pickle.load(open('gd/m.pkl','rb'))
+A,B,PL=pickle.load(open('gd/m2.pkl','rb'))
 AN=list(A);R=lambda a,b:list(range(a,b+1))
 def a(*k):
     o=[]
@@ -20,8 +20,9 @@ S=[]
 import copy
 def st(part,title,base,new,cam,note='',**k):S.append(dict(part=part,title=title,base=copy.deepcopy(base),new=copy.deepcopy(new),cam=cam,note=note,**k))
 W=a(42);BO=a(43)
-st('A','4 heat-set inserts into the hood body',BO,[(a('joint insert'),X(-35))],m,'Push in hot with a soldering iron, flush with the face.')
-st('A','6 heat-set inserts into the hood wall',W,[(a('case insert'),X(-35))],m,'Keep them square to the face. These hold the gear case.')
+rad=lambda k,d:(0,)+tuple(d*q/np.hypot(*c_) for q in c_) if (c_:=np.mean([A[k][0].min(0)[1:],A[k][0].max(0)[1:]],0)) is not None else 0
+st('A','4 M3 nuts into the hood body',BO,[([k],rad(k,45)) for k in a('joint insert')],(-1,-.2,.9),'Slide each nut into its slot from the curved outer edge until the screw hole lines up.')
+st('A','6 M3 nuts into the hood wall',W,[(a('case insert'),X(35))],(1,-.75,.55),'Press them into the six-sided pockets on the inside face. These hold the gear case.')
 wall=W+a('case insert');body=BO+a('joint insert')
 st('A','Bearings and gear pins into the wall',wall,[(a(44,54),X(-30)),(a(45,55),X(35)),(a(62,68),X(-60)),(a(63,69),X(-30))],m,'One bearing from each side, flanges facing out. Press each pin in 7.8 mm, then slide its 0.7 shim on.')
 wall+=a(44,54,45,55,62,68,63,69)
@@ -47,9 +48,9 @@ H+=a('Gear case','case screw')
 st('A','8.4 spacer',H,[(a(12),X(-50))],m,'Goes through the hole in the case.')
 H+=a(12)
 P=a(2)
-st('A','Left plate: guide pin and feed bearing',P,[(a(83),X(45)),(a(30),X(-35))],m,'Press the pin in from the inside.')
-P+=a(83,30)
-st('A','Left plate onto the long channel',P,[(a(0),X(-60))],m,'The pegs on the plate go into the channel holes.')
+st('A','Left plate: guide pin, 4 dowels and feed bearing',P,[(a(83),X(45)),(a('dowel L'),X(-45)),(a('pin ring'),X(-30)),(a(30),X(-60))],m,'The cut plate is 4 mm. Glue the dowels flush with the inside face, so 2 mm sticks out on the channel side. Glue the 8 mm ring and the pin.',twin=p)
+P+=a(83,30)+a('dowel L','pin ring')
+st('A','Left plate onto the long channel',P,[(a(0),X(-60))],m,'The dowels go into the channel holes.')
 P+=a(0)
 st('A','Motor',P,[(a(33,35),X(60)),(a(34),X(110)),(a(88,89,90,91),X(-50))],m,'Slide the printed sleeve over the back of the motor.',twin=p)
 P+=a(33,35,34,88,89,90,91)
@@ -66,55 +67,66 @@ st('A','Servo into its block',a(79),[(a(78),X(60)),(a([95,96,97,98]),X(95)),(a(7
 sv=a(79,78,73)+a([95,96,97,98]);Q=a(1)
 st('A','Servo block onto the short channel',Q,[(sv,N(60)),(a(92,93,94),N(-26))],(1,-.8,.25),'Screws go up from inside the channel. Use a short hex key.')
 Q+=sv+a(92,93,94)
-st('A','Right plate',Q,[(a(3),X(-50))],m,'The pegs go into the channel holes. Do this after the servo block.')
-Q+=a(3)
-st('A','Servo gear and feed bearing',Q,[(a(31),X(45)),(a(72),X(-35)),(a([74,75,76,77]),X(-60))],m,'Also press the feed bearing in from the outside.')
-Q+=a(31,72)+a([74,75,76,77])
+st('A','Right plate',Q,[(a('dowel R'),X(-95)),(a(3),X(-50))],m,'Press the 4 dowels flush into the 3 mm plate, then put them into the channel holes. Do this after the servo block.')
+Q+=a(3)+a('dowel R')
+st('A','Servo gear and feed bearing',Q,[(a('feed shim'),X(30)),(a(31),X(55)),(a(72),X(-35)),(a([74,75,76,77]),X(-60))],m,'Also press the feed bearing in from the outside, with the 14 x 20 x 1 shim under its flange.',twin=p)
+Q+=a(31,72)+a('feed shim')+a([74,75,76,77])
 st('A','Right side on',H,[(a(14),X(40)),(Q,X(120))],p,'4.5 spacer first. Turn the hood until its teeth mesh with the servo gear.')
 H+=a(14)+Q
-st('A','Lock the right side',H,[(a(20),X(40)),(a(85,87),X(70)),(a(16,28),X(80))],p,'Stop here: the chains go on last. To test the shooter alone, do steps 46 and 47 now, then take them off again before step 45.')
+st('A','Lock the right side',H,[(a(20),X(40)),(a(85,87),X(70)),(a(16,28),X(80))],p,'Stop here: the chains go on last. To test the shooter alone, do steps @Motor chain@ and @Feed chain@ now, then take them off again before step @Shooter onto@.')
 H+=a(20,85,87,16,28)
 # ---- Transfer
 T='B'
-st(T,'Inserts into the left box',b('ml'),[(b('ti0','ti1','ti6','ti7'),Z(40))],(-.6,-1,.6),'')
-st(T,'Inserts into the right box',b('mr'),[(b('ti2','ti3','ti4','ti5'),Z(40))],(-.6,1,.6),'')
-nl=np.array([-.342,0,.94])
-st(T,'10 inserts into the connector rails',b('con'),[(b('ri*'),tuple(nl*35))],(-.9,-.9,.8),'')
 ti=lambda *i:b(*[f'ti{j}' for j in i])
-for s,pl,fr,ml,tt,d,mot,pul,sc,c1,c2,nm in(('L','pl','fl','ml',ti(0,1,6,7),1,'h180','h181','mL*',(-.7,1,.5),(-.7,-1,.4),'Left'),('R','pr','fr','mr',ti(2,3,4,5),-1,'h69','h133','mR*',(-.7,-1,.5),(-.7,1,.4),'Right')):
-    PP=b(pl);ks=('40','212','165','73','13');bg=b(*[f'brg{s}{k}' for k in ks])
-    st(T,nm+' plate: 5 bearings and 5 standoffs',PP,[(bg,Y(-d*30)),(b(f'so{s}*'),Y(d*40)),(b(f'po{s}*'),Y(-d*45))],c2 ,'Flanges on the outside. Three long standoffs at the back, two short ones in the middle.',twin=c1)
-    PP+=bg+b(f'so{s}*',f'po{s}*')
-    st(T,nm+' front piece, then the box',PP,[(b(fr),Y(d*60)),(b(ml)+tt,Y(d*150))],c1,"The front's thin flange sits under the box.")
-    PP+=b(fr,ml)+tt
-    st(T,nm+' screws',PP,[(b(f'bx{s}*',f'fx{s}*'),Y(-d*45)),(b(f'ar{s}*'),Y(d*70))],c2,'',twin=c1)
-    PP+=b(f'bx{s}*',f'fx{s}*',f'ar{s}*')
-    if s=='L':
-        st(T,'Left motor',PP,[(b(mot),Y(90)),(b(sc),Y(-35)),(b(pul),Y(-60))],c2,'Motor on the inside, shaft out through the plate.',twin=c1);PP+=b(mot,pul,sc);LL=PP
-    else:
-        st(T,'Right motor',PP,[(b(mot),Y(-90)),(b(sc),Y(35)),(b(pul),Y(60))],c2,'Motor on the inside, shaft out through the plate.',twin=c1);PP+=b(mot,pul,sc);RR=PP
-SH5={'1':b('h40','h182','sp40_0','h200','h27','h58','h199','sp40_1','h230'),'2':b('h212','h12','sp212_0','h206','h87','sp212_1','h91'),'3':b('h165','h226','sp165_0','h228','h95','sp165_1'),'4':b('h73','sp73_0','h20','sp73_1'),'5':b('h13','sp13_0','h25')}
+st(T,'8 M4 nuts into the left box',b('ml'),[(ti(1),Y(34)),(ti(0,6,7),Y(-34)),(b('bnL2','bnL3'),Z(45)),(b('bnL0','bnL1'),Z(-45))],(.75,.9,.5),'Slide each nut in until the screw hole lines up. 4 hold the connector, 4 hold the side frame. Do it now: you cannot reach them later.')
+st(T,'8 M4 nuts into the right box',b('mr'),[(ti(2),Y(-34)),(ti(3,4,5),Y(34)),(b('bnR2','bnR3'),Z(45)),(b('bnR0','bnR1'),Z(-45))],(.75,-.9,.5),'Same as the left box.')
+st(T,'10 M4 nuts into the connector',b('con'),[(b('ri0','ri1','ri2','ri3','ri4'),Y(-40)),(b('ri5','ri6','ri7','ri8','ri9'),Y(40))],(-.75,-.9,.7),'5 in each rail, from the outside. These hold the shooter.')
+for s,pl,fr,ml,tt,d,mot,pul,sc,mt,c1,c2,nm in(('L','pl','fl','ml',ti(0,1,6,7),1,'h180','h181','mL*','mtL',(-.7,1,.5),(-.7,-1,.4),'Left'),('R','pr','fr','mr',ti(2,3,4,5),-1,'h69','h133','mR*','mtR',(-.7,-1,.5),(-.7,1,.4),'Right')):
+    PP=b(pl)+b(f'rs{s}*',f'rc{s}*',f'hs{s}*',f'hc{s}*');ks=('40','212','165','73','13');bg=b(*[f'brg{s}{k}' for k in ks])
+    so=b(f'so{s}*');ot=b(f'po{s}*')+(b('gso') if s=='R' else [])
+    st(T,nm+' frame: 5 bearings and '+('5' if s=='L' else '6')+' standoffs',PP,[(bg,Y(-d*35)),(so,Y(d*45)),(ot,Y(-d*50))],c2,'Start with the frame from step F3. Bearing flanges on the outside. '+('Long standoffs at the back, two short ones in the middle.' if s=='L' else 'Three 53 mm standoffs are for the servo gate. No gate: use 56 mm for the upper two and leave out the third.'),twin=c1)
+    PP+=bg+so+ot
+    if s=='R':
+        G=b('gplate');gu=b('gblock','gbs*','gservo')
+        st(T,'Servo gate on its plate',G,[(b('gblock'),Y(45)),(b('gservo'),Y(110)),(b('gbs*'),Y(-30)),(b('ghub'),Y(-60))],(-.8,-1,.45),'Servo into the block, block onto the plate, then the hub. Do not fit the finger yet.',twin=(-.8,1,.45))
+        st(T,'Gate onto the right frame',PP,[(G+gu+b('ghub'),Y(-75)),(b('gsi'),Y(-130))],c1,'Only the third standoff gets its screw now. The other two are clamped by the long arm screws in step @Right box@.')
+        PP+=G+gu+b('ghub','gsi')
+    st(T,nm+' front guide',PP,[(b(f'gn{s}0',f'gn{s}1'),X(-35)),(b(f'gn{s}2',f'gn{s}3'),X(35)),(b(fr),Y(0)),(b(f'fx{s}*'),Y(-d*40)),(b(f'fn{s}*'),Y(d*30))],c2,'First put the 4 rail nuts in the guide. Then 2 screws from the outside, with a washer under each head and a nut behind. They sit close to the edge of the wood: do not overtighten.',twin=c1)
+    PP+=b(f'gn{s}*',fr,f'fx{s}*',f'fn{s}*')
+    fin=[(b('gfinger'),Y(-100)),(b('gfs*'),Y(-135))] if s=='R' else []
+    st(T,nm+' box',PP,[(b(ml)+tt+b(f'bn{s}*'),Y(0)),(b(f'bx{s}*'),Y(-d*45)),(b(f'ar{s}*'),Y(d*70))]+fin,c1,('The finger goes on last. Set the servo to closed and the finger level, then screw it to the hub. ' if s=='R' else "The front guide's thin flange sits under the box. ")+'Use low button heads on the two middle arm screws: a ball passes 3 mm away.',twin=c2)
+    PP+=b(ml)+tt+b(f'bn{s}*',f'bx{s}*',f'ar{s}*')+(b('gfinger','gfs*') if s=='R' else [])
+    st(T,nm+' motor',PP,[(b(mt),Y(d*55)),(b(mot),Y(d*(150 if s=='L' else 120))),(b(sc),Y(-d*30)),(b(f'ms{s}*'),Y(-d*55)),(b(pul),Y(-d*85))],(.95,-.75,.4) if s=='L' else c2,'Motor onto its goBILDA mount first (M4 x 8), then the mount onto the frame (M4 x 12), then the pulley.',twin=c1)
+    PP+=b(mt,mot,sc,f'ms{s}*',pul)
+    if s=='L':LL=PP
+    else:RR=PP
+SH5={'1':b('h40','h182','sp40_0','h200','h27','h58','h199','sp40_1','h230'),'2':b('h212','h12','sp212_0','h206','h87','sp212_1','h91'),'3':b('h165','h226','sp165_0','h228','h95','sp165_1'),'4':b('h73','sp73_0','h20','sp73_1'),'5':b('h13','sp13_0')}
 st(T,'Build the 5 shafts',[],[],None,'',shafts=1)
 al=sum(SH5.values(),[])
 st(T,'Shafts into the left half',LL,[(al+b('belt70b','belt80'),Y(170))],(-.8,1,.55),'Lay the left half flat. The 2-3 belt goes on first; the intake belt hangs loose on shaft 1.')
 LL=LL+al+b('belt70b','belt80')
-st(T,'Right half on',LL,[(b('belt70a'),Y(110)),(b('h99'),Y(235)),(RR,Y(260))],(-.8,1,.5),'Put the 1-2 belt on first. Hold the loose 36T gear against the right plate so shaft 4 slides through it.')
-LL+=b('belt70a','h99')+RR
+st(T,'Right half on',LL,[(b('belt70a'),Y(110)),(b('h99','h25'),Y(235)),(RR,Y(260))],(-.8,1,.5),'Put the 1-2 belt on first. Hold both loose 36T gears against the right frame so shafts 4 and 5 slide through them: they cannot pass the gate.')
+LL+=b('belt70a','h99','h25')+RR
 st(T,'Left outside belt',LL,[(b('h7'),Y(-40)),(b('belt85'),Y(-70))],(.5,-1,.35),'')
 LL+=b('h7','belt85')
-it=b('h150','h219','h77','h32','h109','h122','h1','h204','h105','isp*','star*','tube*')
-st(T,'Intake shaft and its belts',LL,[(it,(-30,0,130)),(b('belt120'),Y(60))],(-1,.8,.6),"Hook the loose belt on the left, then the long belt on the right. The shaft ends run in the robot's own intake bearings.",)
-LL+=it+b('belt120')
+it=b('h219','h77','h32','h109','h122','h1','h204','h105','isp*','star*','tube*')
+st(T,'Intake shaft and its belts',LL,[(it,(-60,0,130)),(b('h150'),Y(300)),(b('ibL'),Y(-60)),(b('ibR'),Y(60)),(b('belt120'),Y(95))],(-1,-.8,.6),'Hook the loose belt on the left pulley and the long belt on the right one. Hold the rollers between the guides, push the shaft through, then put a flanged bearing in each guide from the rail side.',twin=(-1,.8,.6))
+LL+=it+b('h150','ibL','ibR','belt120')
 st(T,'Connector on top',LL,[(b('con','ri*'),Z(70)),(b('cs*'),Z(125))],(-1,-.8,.6),'Do this before the shooter goes on. You cannot reach these 8 screws afterwards.')
 LL+=b('con','ri*','cs*')
 C='C'
-st(C,'Shooter onto the connector',('B',LL),[(('A',H),Z(130)),(b('ss*'),tuple(nl*0+np.array([0,0,60])))],(-1,-.8,.5),'',join=1)
+st(C,'Shooter onto the connector',('B',LL),[(('A',H),Z(130)),(b('ss*'),Z(60))],(-1,-.8,.5),'',join=1)
 H2=a(11,36,17,37,38);H3=a(10,24,18,29,32,15,27)
 st(C,'Motor chain (56 links)',H,[(a(11,36),X(-35)),(a(17,37,38),X(-75))],m,'Chain goes onto both sprockets first, then slide everything on together.')
 st(C,'Feed chain (32 links) and the last 2 clips',H+H2,[(a(10,24),X(-35)),(a(18,29,32),X(-80)),(a(15,27),X(-110))],m,'')
 H+=H2+H3
 st(C,'Done',('B',LL+b('ss*')),[(('A',H),Z(0))],(-1,-.8,.45),'',join=1,final=1)
 
+import re
+def no(t):
+    k=[i+1 for i,q in enumerate(S) if q['title'].startswith(t)];assert len(k)==1,(t,k);return k[0]
+fill=lambda x:re.sub('@([^@]+)@',lambda m_:str(no(m_.group(1))),x)
+for q_ in S:q_['note']=fill(q_['note'])
 seen={}
 for i,s_ in enumerate(S):
     if s_.get('shafts'):

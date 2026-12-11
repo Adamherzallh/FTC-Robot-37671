@@ -12,27 +12,28 @@ for n in '12345':
         l=info(k)[0].replace(' wheel','')
         if o and o[-1][0]==l:o[-1][1]+=1
         else:o.append([l,1])
-    ex={'4':' &rarr; leave 36T gear off','5':''}.get(n,'')
+    ex={'4':' &rarr; leave 36T gear off','5':' &rarr; leave 36T gear off'}.get(n,'')
     rows.append(f'<div class=sh><b>{n}</b><img src="{IMG}shaft{n}.png"><p>'+' &rarr; '.join(E((f"{c}x " if c>1 else '')+l) for l,c in o)+ex+'</p></div>')
 pg=[]
 PN={'A':'Part 1: Shooter','B':'Part 2: Transfer','C':'Part 3: Put them together'}
 def chip(s,q=''):return f'<header><i>{q}</i><h2>{E(s)}</h2></header>'
 N=len(S);pg.append(f'<section class=cover><h1>Shooter v6 + Transfer</h1><p>Picture build guide. {N-1} steps, plus F1 to F8 for the robot frame. Grey parts are already on, coloured parts are new.</p><img src="{IMG}s{N}.jpg"></section>')
 pg.append('''<section class=read><header><h2>Before you start</h2></header><div class=cols><div><h3>Check these first</h3><ol>
-<li><b>Channel flange holes.</b> The connector bolts through the bottom flange of both U-channels, at the flywheel shaft, 16 mm past it on the end away from the motor, and 64, 96 and 120 mm from it toward the motor. The CAD does not show those holes. Hold the printed connector against your channels.</li>
+<li><b>Channel flange holes.</b> The connector bolts through the bottom flange of both U-channels, at holes 4, 6, 14, 18 and 21 counted from the flywheel end. The CAD does not show those holes. Hold the printed connector against your channels.</li>
 <li><b>Flywheel bolts.</b> There is only 1.5 mm between the wheels and the hood on each side. Bolt heads must sit lower than that.</li>
-<li><b>Transfer side holes.</b> The 4 holes in the side of each box are 4.2 mm and blind, so a plain M4 will not grip. Open them up and fit M4 heat-set inserts before step 32.</li>
+<li><b>Nuts first.</b> All printed parts use captive nuts: 10 plain M3 and 34 M4 (7 mm across, 5 mm thick). Put them in before you join the parts.</li>
+<li><b>Guide screws.</b> M4 x 16 for the front guides is worked out from the thickness. Test one before you do all four. With a 0.8 mm washer it ends about 1 mm short of the far side of the nut: if the locknut does not grip, use M4 x 18.</li>
 <li><b>Cut lengths.</b> Dry-fit each shaft before cutting the last groove. Transfer spacers and screws marked "about" come from the drawing, not from a real build.</li></ol></div>
 <div><h3>How to read the pages</h3><ul><li>Left and right are the robot's own: stand behind it and face the same way as the intake.</li><li>"Left" is the motor and gear side of the shooter.</li><li>Every bearing flange faces outward unless the picture shows otherwise.</li><li>Use threadlocker on motor and servo screws.</li></ul>
-<h3>Putting it in the robot?</h3><ul><li>Read "Into the robot frame" (after step 44) before you start Part 2. Some parts are different.</li></ul>
-<h3>If you use the laser-cut right plate</h3><ul><li>Press four 4 x 6 mm dowels in place of the printed pegs.</li><li>Put a 14 x 20 x 1 shim ring under the feed bearing flange.</li></ul>
-<h3>Tools</h3><ul><li>Hex keys: 2, 2.5, 3, 4 mm, including one short 3 mm key</li><li>Soldering iron for the inserts</li><li>E-clip pliers, small vice for the pins</li></ul></div></div></section>''')
+<h3>Putting it in the robot?</h3><ul><li>Do steps F1 to F3 ("Into the robot frame", after step {CON}) before you start step {LF}. Part 2 uses those side frames.</li></ul>
+<h3>If you printed the shooter side plates</h3><ul><li>Leave out the 8 dowels, the pin ring and the 14 x 20 x 1 shim. The printed plates have pegs and a boss instead.</li></ul>
+<h3>Tools</h3><ul><li>Hex keys: 2, 2.5, 3, 4 mm, including one short 3 mm key</li><li>Glue for the dowels, the guide pin and its ring</li><li>E-clip pliers, small vice for the pins</li></ul></div></div></section>'''.replace('{CON}',str(no('Connector on'))).replace('{LF}',str(no('Left frame'))))
 lastp=None
 for i,s in enumerate(S):
     if s.get('final'):continue
     if s['part']!=lastp:
         if s['part']=='C':pg+=framepages.pages(IMG)
-        lastp=s['part'];e={'A':27,'B':44,'C':N}[lastp]
+        lastp=s['part']
         a0=[j for j,q in enumerate(S) if q['part']==lastp];hero=f's{N}.jpg' if lastp=='C' else f'hero{lastp}.jpg'
         pg.append(f'<section class=cover><h1>{PN[lastp]}</h1><p>Steps {a0[0]+1} to {a0[-1]+(0 if lastp=="C" else 1)}</p><img src="{IMG}{hero}"></section>')
     h=chip(s['title'],i+1)
@@ -44,22 +45,23 @@ for i,s in enumerate(S):
     for g,_ in s['new']:
         gg=names(g)
         if len(gg)>30:
-            l={'Left side onto the hood':'Left side from step 18','Right side on':'Right side from step 25','Right half on':'Right half from step 38','Shafts into the left half':None,'Shooter onto the connector':'Shooter from step 27'}.get(s['title'],0)
+            l={'Left side onto the hood':'Left side from step 18','Right side on':'Right side from step 25','Right half on':f"Right half from step {no('Right motor')}",'Shafts into the left half':None,'Shooter onto the connector':'Shooter from step 27','Gate onto the right frame':None}.get(s['title'],0)
             if l:c[l]+=1;continue
         if s['title']=='Right side on' and len(gg)>5:c['Right side from step 25']+=1;continue
         if s['title']=='Left side onto the hood' and len(gg)>5:c['Left side from step 18']+=1;continue
-        if s['title']=='Right half on' and len(gg)>5:c['Right half from step 38']+=1;continue
+        if s['title']=='Right half on' and len(gg)>5:c[f"Right half from step {no('Right motor')}"]+=1;continue
         if s['title'].startswith('Screw the wall') and len(gg)>5:c['Hood wall from step 3']+=1;continue
         if s['title'].startswith('Shafts into'):
-            c['Shafts 1 to 5 from step 39']+=1;gg=[k for k in gg if k.startswith('belt')]
+            c[f"Shafts 1 to 5 from step {no('Build the 5')}"]+=1;gg=[k for k in gg if k.startswith('belt')]
         if s['title'].startswith('Servo block onto') and len(gg)>5:c['Servo unit from step 22']+=1;continue
         if s['title'].startswith('Flywheel into') and len(gg)>2:c['Flywheel from step 10']+=1;gg=gg[-1:]
+        if s['title'].startswith('Gate onto') and len(gg)>2:c[f"Gate from step {no('Servo gate')}"]+=1;continue
         if s['title'].startswith('33T') and len(gg)>4:c['33T gears from step 8']+=2;continue
         for k in gg:
             l=info(k)[0]
             if l is None:continue
             if k in s['old']:
-                if 'insert' in l:continue
+                if 'insert' in k or k[:2] in('ti','ri','bn','gn','dowel'):continue
                 l+=f" from step {s['old'][k]+1}"
             c[l]+=1;th[l]=thumb(k)
     for l in c:
@@ -67,7 +69,6 @@ for i,s in enumerate(S):
     bx=''.join(f'<div>{f"<img src={chr(34)}{IMG}{os.path.basename(th[l])}{chr(34)}>" if l in th else "<s></s>"}<b>{n}x</b><span>{E(l)}</span></div>' for l,n in c.items())
     dn=' dense' if len(c)>8 else ''
     note=s['note']
-    if s['title'] in('Left screws','Right screws'):note='4 side screws go into the inserts you added. The 2 front screws need nuts behind. Use low button heads on the two middle ones inside: a ball passes 3 mm away.'
     if s['title'].startswith('Shooter onto'):note='Check the flange holes first. Use an L-key from the open side of the channel. On the left, one screw sits under the shaft: use a hex-head M4 and a spanner.'
     pg.append(f'<section>{h}<div class="box{dn}">{bx}</div><img class=main src="{IMG}s{i+1}.jpg"><figure><img src="{IMG}f{i+1}.jpg"><figcaption>{"Other side" if s.get("twin") else "Done"}</figcaption></figure><footer>{E(note)}</footer></section>')
 pg.insert(0,'') if 0 else None
@@ -83,7 +84,7 @@ footer{position:absolute;left:10mm;bottom:9mm;width:186mm;font-size:14pt;line-he
 .cover{text-align:center;padding-top:15mm}.cover h1{font-size:40pt;color:#e2141a}.cover p{font-size:15pt;margin:3mm 0}.cover img{width:235mm;height:150mm;object-fit:contain}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:12mm;padding:8mm 12mm;font-size:12.5pt;line-height:1.42}h3{font-size:14pt;margin:0 0 2mm;color:#1c57ad}ol,ul{padding-left:6mm;margin-bottom:5mm}li{margin-bottom:2mm}.read header{padding-left:12mm}
 .shs{position:absolute;top:28mm;left:10mm;right:10mm}.sh{display:grid;grid-template-columns:12mm 130mm 1fr;align-items:center;gap:4mm;height:31mm;border-bottom:.3mm solid #cfd5dd}.sh b{font-size:26pt;color:#1c57ad}.sh img{width:130mm;height:29mm;object-fit:contain}.sh p{font-size:10.5pt;line-height:1.35}'''
-for h,i in(('A',26),('B',43)):
+for h,i in(('A',26),('B',no('Connector on')-1)):
     it=[(k,(0,0,0),True,0) for k in S[i]['base']+[k for g,_ in S[i]['new'] for k in g]];shot(it,(-1,-.8,.5),(1800,1180)).save(f'gd/img/hero{h}.jpg',quality=90)
 open('gd/guide.html','w',encoding='utf-8').write(f'<meta charset=utf-8><title>Shooter v6 + Transfer build guide</title><style>{css}{framepages.CSS}</style>'+''.join(pg))
 TMP=os.path.abspath('gd/new.pdf')
