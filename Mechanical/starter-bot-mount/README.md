@@ -1,6 +1,7 @@
 # Shooter + Transfer in the goBILDA Starter Bot (2026-27 mecanum), 2026-12-10
 
 Everything comes from `build.py`. Change INSIDE (rail gap), SHEET or the nut sizes at the top and run `py build.py`.
+CAD downloads (STEP + Fusion archive): GitHub release `cad-2026-12-11`, https://github.com/Adamherzallh/FTC-Robot/releases/tag/cad-2026-12-11
 Pictures: fit-top.png, fit-full.png. Assembly: starter-bot-mount.step.
 
 ## Position
