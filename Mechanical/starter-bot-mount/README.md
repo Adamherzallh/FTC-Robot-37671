@@ -18,7 +18,7 @@ Its intake, the 264 mm roller shaft, its shooter with both uprights and ramp she
 | laser/side-frame-left-6mm.svg, side-frame-right-6mm.svg | **6 mm birch ply**, drawn as seen from outside the robot, no kerf offset. Bearing holes are 14.0: cut one test hole first. The two front guide holes have only 1.75 mm of wood to the front edge: use washers and don't overtighten |
 | laser/shooter-side-plate-minus-x-4mm.svg, shooter-side-plate-plus-x-3mm.svg | Shooter v6 plates as flat parts, both drawn as seen from +x: mark the top face when cut, it goes inward on the -x plate and outward on the +x plate. Thickness is fixed by the shooter: don't go thicker. Peg holes 3.9 for pressed 4x6 dowels (glue them on the -x plate, only 2 mm reaches the channel). +x needs a 14x20x1 shim under the feed bearing flange |
 | laser/shooter-guide-pin-ring-4mm.svg | 8 mm ring, glued outside the -x plate round the 4 mm guide pin (replaces the printed boss). Pin hole 3.9 in plate and ring, test the press on scrap, glue the pin. Not strength checked, and ply holds the pin less stiffly than V6.md asks for |
-| print/transfer-main-left, transfer-main-right, feed-connector, front-guide-left, front-guide-right | PETG, 4 walls, 25% cubic, tree supports, brim. Transfer halves lie on their flat outer side (print/last-5-parts-H2D.3mf) |
+| print/transfer-main-left, transfer-main-right, feed-connector, front-guide-left, front-guide-right | PETG, 4 walls, 25% cubic, tree supports, brim. Transfer halves lie on their flat outer side (print/last-5-parts-H2D-FIXED.3mf) |
 | print/hood-wall, hood-body | replace the v6 ones |
 
 ## Rail holes used (4 mm, inner face; counted from the front end of the rail, first hole 8 mm in)
@@ -39,7 +39,14 @@ Take the four wheels off first. Screws go in from inside the rail, and the key r
 - Box to frame: 8x M4x16 + nut. Connector to Transfer: 8x M4x14 + nut. Shooter to connector: 10x M4x12 + nut.
 - Hood joint M3x14 and gear case M3x25 are unchanged, now with 10 plain M3 nuts.
 - M4 slots fit the 7 AF x 5 locknut, M3 slots a 5.5 AF x 2.4 plain nut. Nuts must go in before the parts are joined.
+- Guide to side frame: 4x M4x16 + nut (6 frame + 5 guide + 5 nut; CAD draws M4x12, which is too short). Test one first: the box is close to the upper left nut.
 - Intake shaft cut to 240 mm, 2x 8x14x5 flanged bearings, put in from the rail side of the guides.
+
+## REV hubs
+- One hub on the outside of each side frame, above the rail: Control Hub right, Expansion Hub left, USB side up. Holes 3.4 mm at 128 x 88 (REV drawing REV-31-1153-DR, same for the Control Hub).
+- Each hub: 4x M3 standoff 15 mm, 4x M3x10 countersunk from the inside (countersink the wood, heads flush, fit them before the box goes on), 4x M3x14 + washer through the 9.7 mm hub corner.
+- The left hub needs the Starter Bot's battery tray gone from the left rail. The right hub has about 11 mm to the drive motor at its motor-port end. Cables are not in the CAD.
+- full-robot-starter-bot.step, robot-6mm-frames.f3d and the Fusion design don't have these holes yet.
 
 ## Servo gate
 Holds the top ball at the start of the bend until you shoot. The finger comes up through the 20 mm gap between the two rear arms.
@@ -52,6 +59,7 @@ Holds the top ball at the start of the bend until you shoot. The finger comes up
 - In CAD the closed finger blocks the 71.1 mm ball and the open finger doesn't touch it. Holding force and servo load not tested.
 
 ## Order
+Step by step with pictures: `../assembly-guide/build-guide.pdf`, "Into the robot frame".
 Nuts first. Fit motors to the mounts before the mounts go on the frames. Build Transfer, frames, shafts and belts as one unit, lower it in over the flat cross channel, then the rail screws, then the shooter.
 
 ## Checked in CAD

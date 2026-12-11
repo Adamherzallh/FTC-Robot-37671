@@ -25,6 +25,10 @@ FH = [(-198.4, -21.6), (-198.4, 54.4)]
 RH = [(-10.2392, 88.1271), (-29.6277, 50.8821), (-46.9189, 34.7578)]
 SH = [(-58.6186, 92.1016), (-78.9340, 69.9312)]
 STAND = [(-90.4,ZLO),(-90.4,ZHI),(-42.4,ZLO),(-26.4,ZHI),(61.6,ZLO),(61.6,ZHI)]
+# REV Control or Expansion Hub, outside each frame above the rail: 143 x 103 x 29.5, 4x 3.4 holes at 128 x 88 (REV drawing REV-31-1153-DR)
+HUB = {-1: (-104., 93.5), 1: (-80., 93.5)}     # hub centre x, z on the left and right frame
+HUBS = 15.0                                    # M3 standoff: clears the Transfer shaft ends and the feed chain
+hub_holes = lambda side: [(HUB[side][0]+a, HUB[side][1]+b) for a in (-64, 64) for b in (-44, 44)]
 SC = [(-3,-35),(-3,-19),(-3,15),(-3,31),(-42,57.6),(-64,57.6),(-64,-59),(-42,-59)]
 
 box = lambda x0,x1,y0,y1,z0,z1: cq.Solid.makeBox(x1-x0, y1-y0, z1-z0, V(x0,y0,z0))
@@ -108,11 +112,17 @@ def frame(side):
     L = side < 0; y0, y1 = (-98-SHEET, -98) if L else (94, 94+SHEET)
     low = [(-202.3,-26),(-112,-26),(-84,-8),(-36.7,-8),(-36.7,12),(16,12),(16,-8),(69.6,-8),(69.6,44),(50,90),(38,124)]
     top = [(-118,124),(-166,106),(-202.3,94)] if L else [(-153.5,124),(-153.5,151),(-201.5,151),(-202.3,94)]
-    p = cq.Workplane(obj=ext(low+top, y0, y1)).edges('|Y').fillet(2.5).val()
+    # ears for the two upper hub screws
+    ears = [[(-192,90),(-175.5,145),(-160.5,145),(-136,110)], [(-58,118),(-47.5,145),(-32.5,145),(-27,118)]] if L else \
+           [[(-153.5,118),(-153.5,145),(-136.5,145),(-126,118)], [(-34,118),(-23.5,145),(-8.5,145),(2,118)]]
+    p = ext(low+top, y0, y1)
+    for e in ears: p = p.fuse(ext(e, y0, y1))
+    p = cq.Workplane(obj=p.clean()).edges('|Y').fillet(2.5).val()
     h = lambda x,z,d: ycyl(x, z, d/2, y0-1, y1+1)
     for c in (C40, C212, CB, C73, C13): p = p.cut(h(*c, 14.0))
     for c in BH+FH+RH+SH+STAND: p = p.cut(h(*c, 4.3))
     if not L: p = p.cut(h(*GATE3, 4.3))
+    for c in hub_holes(side): p = p.cut(h(*c, 3.4))
     c = CM if L else M9                        # motor on 1201-0043-0002
     p = p.cut(h(*c, 31.0))                     # motor screw heads sit inside this hole, clear of the pulley
     for a in (-1, 1):
