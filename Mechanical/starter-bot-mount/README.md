@@ -46,7 +46,10 @@ Take the four wheels off first. Screws go in from inside the rail, and the key r
 - One hub on the outside of each side frame, above the rail: Control Hub right, Expansion Hub left, USB side up. Holes 3.4 mm at 128 x 88 (REV drawing REV-31-1153-DR, same for the Control Hub).
 - Each hub: 4x M3 standoff 15 mm, 4x M3x10 countersunk from the inside (countersink the wood, heads flush, fit them before the box goes on), 4x M3x14 + washer through the 9.7 mm hub corner.
 - The left hub needs the Starter Bot's battery tray gone from the left rail. The right hub has about 11 mm to the drive motor at its motor-port end. Cables are not in the CAD.
-- In the Fusion design `Robot - 6mm frames` (version 4) and robot-6mm-frames.f3d. full-robot-starter-bot.step is older: no hubs, no hub holes, no pods.
+- In the Fusion design `Robot - 6mm frames` (version 5) and robot-6mm-frames.f3d. full-robot-starter-bot.step is older: no hubs, no hub holes, no pods.
+
+## Drive motors (Fusion design)
+4x 5203-2402-0019 (312 rpm) from the goBILDA Starter Bot CAD, in their stock positions with mounts, bevel gears, axles and bearings. Each motor output is linked 1:1 to its wheel. Motor and mount screws are not in the design.
 
 ## Odometry pods (Fusion design only, not in the build guide)
 2x goBILDA 4-Bar Odometry Pod, 32 mm wheel, 3110-0001-0002. Arm 7.9 deg below level, so the wheel just touches the floor with the 104 mm drive wheels. Pinpoint computer not placed.
