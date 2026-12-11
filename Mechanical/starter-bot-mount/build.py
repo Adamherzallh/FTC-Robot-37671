@@ -24,6 +24,7 @@ BH = [(-162.4, .4), (-130.4, .4), (-162.4, 32.4), (-130.4, 32.4)]
 FH = [(-198.4, -21.6), (-198.4, 54.4)]
 RH = [(-10.2392, 88.1271), (-29.6277, 50.8821), (-46.9189, 34.7578)]
 SH = [(-58.6186, 92.1016), (-78.9340, 69.9312)]
+COVER_FRONT = (-184., 96.)                     # front standoff of the outer side cover (side_covers.py)
 STAND = [(-90.4,ZLO),(-90.4,ZHI),(-42.4,ZLO),(-26.4,ZHI),(61.6,ZLO),(61.6,ZHI)]
 # REV Control or Expansion Hub, outside each frame above the rail: 143 x 103 x 29.5, 4x 3.4 holes at 128 x 88 (REV drawing REV-31-1153-DR)
 HUB = {-1: (-104., 93.5), 1: (-80., 93.5)}     # hub centre x, z on the left and right frame
@@ -120,7 +121,7 @@ def frame(side):
     p = cq.Workplane(obj=p.clean()).edges('|Y').fillet(2.5).val()
     h = lambda x,z,d: ycyl(x, z, d/2, y0-1, y1+1)
     for c in (C40, C212, CB, C73, C13): p = p.cut(h(*c, 14.0))
-    for c in BH+FH+RH+SH+STAND: p = p.cut(h(*c, 4.3))
+    for c in BH+FH+RH+SH+STAND+[COVER_FRONT]: p = p.cut(h(*c, 4.3))
     if not L: p = p.cut(h(*GATE3, 4.3))
     for c in hub_holes(side): p = p.cut(h(*c, 3.4))
     c = CM if L else M9                        # motor on 1201-0043-0002
