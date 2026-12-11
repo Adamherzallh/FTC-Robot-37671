@@ -6,19 +6,21 @@ from shapely.geometry import Polygon, Point
 HERE = os.path.dirname(os.path.abspath(__file__))
 T = 3.0                         # sheet; material not chosen yet
 CY = -2.0                       # robot centre line
-OUT = 224.0                     # outer face from centre: wheels reach 226.4..226.7, the 18 in limit is 228.6
-X0, X1, ZTOP, ZWHEEL, ZLOW = -275., 80., 170., 75., 0.
-WHEEL_GAP = (-185., -36.)       # between front wheel (ends x -190) and rear wheel (starts x -31), 5 mm clear
+OUT = 226.7                     # outer face from centre: wheels (moved 5 mm in) reach 221.4..221.7, 2 mm gap to the cover; the 18 in limit is 228.6
+X0, X1, ZTOP, ZLOW = -298., 80., 170., -5.   # covers both tyres (x -295..74), bottom edge 30.6 mm above the floor
 HUB = {-1: (-104., 93.5), 1: (-80., 93.5)}
 HUB_FLANGE = {-1: -128.6, 1: 124.6}   # outer face of the hub corner flanges (y)
 FRONT = (-184., 96.)            # new 4.3 hole in each side frame for the front standoff
 FRAME_OUT = {-1: -104., 1: 100.}
+RAIL = (-87., 16.)              # existing 4 mm rail hole, nothing inside the channel there; holds the cover's bottom edge
+RAIL_OUT = {-1: -182., 1: 178.}  # rail outer faces (y)
+SKIP = {1: (64, -44)}           # right hub corner x -16, z 49.5 hits the right rear tyre: it keeps its stock M3x14
+corners = lambda side: [(a, b) for a in (-64, 64) for b in (-44, 44) if SKIP.get(side) != (a, b)]
 def outline():
-    p = Polygon([(X0,ZWHEEL),(WHEEL_GAP[0],ZWHEEL),(WHEEL_GAP[0],ZLOW),(WHEEL_GAP[1],ZLOW),(WHEEL_GAP[1],ZWHEEL),(X1,ZWHEEL),(X1,ZTOP),(X0,ZTOP)])
-    return p.buffer(6, join_style=1).buffer(-6, join_style=1).buffer(-10, join_style=1).buffer(10, join_style=1)   # R6 inside, R10 outside corners
+    return Polygon([(X0,ZLOW),(X1,ZLOW),(X1,ZTOP),(X0,ZTOP)]).buffer(-10, join_style=1).buffer(10, join_style=1)   # R10 corners
 def holes(side):
     hx, hz = HUB[side]
-    return [((hx+a, hz+b), 3.4) for a in (-64, 64) for b in (-44, 44)] + [(FRONT, 4.3)]
+    return [((hx+a, hz+b), 3.4) for a, b in corners(side)] + [(FRONT, 4.3), (RAIL, 4.3)]
 def plate(side):
     yi = CY + side*(OUT-T)                     # inner face
     y0, y1 = sorted((yi, yi + side*T))
@@ -31,12 +33,12 @@ ycyl = lambda x, z, r, a, b: cq.Solid.makeCylinder(r, abs(b-a), cq.Vector(x, min
 def standoffs(side):
     yi = CY + side*(OUT-T); S = []
     hx, hz = HUB[side]
-    for a in (-64, 64):
-        for b in (-44, 44):
+    for a, b in corners(side):
             x, z = hx+a, hz+b
             f = HUB_FLANGE[side]; S.append(('M3 stud 22', ycyl(x, z, 1.45, f - side*15.6, f + side*6.4)))   # replaces the M3x14: 6 into the hub standoff, through the 9.6 flange, 6.4 into the cover standoff
             S.append((f'M3 standoff {abs(yi-HUB_FLANGE[side]):.1f}', ycyl(x, z, 2.75, HUB_FLANGE[side], yi).cut(ycyl(x, z, 1.5, -300, 300))))
     S.append((f'M4 standoff {abs(yi-FRAME_OUT[side]):.1f}', ycyl(*FRONT, 3.0, FRAME_OUT[side], yi).cut(ycyl(*FRONT, 2.0, -300, 300))))
+    S.append((f'M4 rail standoff {abs(yi-RAIL_OUT[side]):.1f}', ycyl(*RAIL, 3.0, RAIL_OUT[side], yi).cut(ycyl(*RAIL, 2.0, -300, 300))))
     return S
 def svg(side, path):
     P = outline(); W = X1-X0; H = ZTOP-ZLOW

@@ -47,7 +47,7 @@ Take the four wheels off first. Screws go in from inside the rail, and the key r
 - One hub on the outside of each side frame, above the rail: Control Hub right, Expansion Hub left, USB side up. Holes 3.4 mm at 128 x 88 (REV drawing REV-31-1153-DR, same for the Control Hub).
 - Each hub: 4x M3 standoff 15 mm, 4x M3x10 countersunk from the inside (countersink the wood, heads flush, fit them before the box goes on), 4x M3x14 + washer through the 9.7 mm hub corner.
 - The left hub needs the Starter Bot's battery tray gone from the left rail. The right hub has about 11 mm to the drive motor at its motor-port end. Cables are not in the CAD.
-- In the Fusion design `Robot - 6mm frames` (version 6) and robot-6mm-frames.f3d. full-robot-starter-bot.step is older: no hubs, no hub holes, no pods.
+- In the Fusion design `Robot - 6mm frames` (version 7) and robot-6mm-frames.f3d. full-robot-starter-bot.step is older: no hubs, no hub holes, no pods.
 
 ## Drive motors (Fusion design)
 4x 5203-2402-0019 (312 rpm) from the goBILDA Starter Bot CAD, in their stock positions with mounts, bevel gears, axles and bearings. Each motor output is linked 1:1 to its wheel. Motor and mount screws are not in the design.
@@ -63,15 +63,17 @@ Take the four wheels off first. Screws go in from inside the rail, and the key r
 - For code: robot centre between the four drive wheel axles is x -110.4, y -2. The forward pod is 156.0 left of it, the sideways pod 180.0 behind it. Measure on the real robot.
 
 ## Outer side covers
-One 3 mm plate down each side, over the hubs, rear motors and side frames. Material not chosen yet (clear polycarbonate or ply). Made by `side_covers.py`.
-- Cut laser/side-cover-left-3mm.svg and side-cover-right-3mm.svg (DXF too), drawn as seen from outside. 355 x 170 mm, 448 cm2 each.
-- Outer face 224 mm from the robot centre line, so the covers sit 2.5 mm inside the wheels' outer faces and don't add width (robot stays 453.2 mm wide, limit 457.2). Bottom edge 6 mm above the wheels, down to the rail between them.
-- Each side hangs on 5 points:
-  - 4 hub corners: take out the four M3x14 hub screws and fit an M3 x 22 threaded stud in each (6 mm into the hub standoff, through the hub corner), then an M3 female standoff 94.4 mm long on the stud, clamping the hub corner. M3x8 + washer through the cover into each.
-  - 1 front point: M4 round standoff 119.0 mm from the side frame's outer face at x -184, z 96 (new 4.3 hole, already in the frame SVGs and build.py). M4x12 from inside the frame, M4x8 through the cover.
-- Rear end overhangs the last support by about 100 mm on each side: check it doesn't flap.
-- The hubs now come off only after their cover. Cables and the battery and power-switch spots are not in the CAD: cut access holes once they're placed.
-- Fusion design version 6: no overlaps with the rest of the CAD. Frames in Fusion don't show the new front hole.
+One 3 mm plate down each side, over the tyres, hubs, rear motors and side frames. Material not chosen yet (clear polycarbonate or ply). Made by `side_covers.py`.
+- **Move all four wheels 5 mm in first:** slide each wheel's 32 mm hub 5 mm inward along its axle, so the wheel's inner face sits 2.9 mm from the rail. The axle end then sits 5 mm into the wheel's centre. Check on the real robot how the hub is held on the axle.
+- Cut laser/side-cover-left-3mm.svg and side-cover-right-3mm.svg (DXF too), drawn as seen from outside. 378 x 175 mm, 661 cm2 each.
+- Outer face 226.7 mm from the robot centre line, 2 mm outside the moved tyres. Robot is 453.5 mm wide, limit 457.2. Bottom edge at z -5, 30.6 mm above the floor, so the top two thirds of each tyre is covered.
+- Left side hangs on 6 points, right side on 5:
+  - Hub corners (4 left, 3 right): take out the M3x14 hub screw and fit an M3 x 22 threaded stud (6 mm into the hub standoff, through the hub corner), then an M3 female standoff 97.1 mm long on the stud, clamping the hub corner. M3x8 + washer through the cover into each. The right hub's lower rear corner (x -16, z 49.5) keeps its stock M3x14: a standoff there would hit the right rear tyre.
+  - Front point: M4 round standoff 121.7 mm from the side frame's outer face at x -184, z 96 (new 4.3 hole, already in the frame SVGs and build.py). M4x12 from inside the frame, M4x8 through the cover.
+  - Rail point: M4 standoff 43.7 mm on the existing rail hole at x -87, z 16 (rail centre row), nothing inside the channel there. M4x8 from inside the channel, M4x8 through the cover. Holds the bottom edge off the tyres.
+- Rear end overhangs the last support by about 100 mm on each side: check it doesn't flap into the rear tyre.
+- The hubs and wheels now come off only after their cover. Cables and the battery and power-switch spots are not in the CAD: cut access holes once they're placed.
+- Fusion design version 7: no overlaps with the rest of the CAD, wheels included. Frames in Fusion don't show the new front hole.
 
 ## Servo gate
 Holds the top ball at the start of the bend until you shoot. The finger comes up through the 20 mm gap between the two rear arms.
