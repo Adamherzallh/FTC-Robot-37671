@@ -24,6 +24,25 @@ def outline():
 def holes(side):
     hx, hz = HUB[side]
     return [((hx+a, hz+b), 3.4) for a, b in corners(side)] + [(FRONT, 4.3), (RAIL, 4.3), (INTAKE, 4.3)]
+RIM, WEB, BOSS, TRI, RC = 12., 14., 11., 64., 3.0   # truss cutouts: edge rim, web between triangles, solid ring around each hole, triangle side, corner radius
+def cutouts(side):
+    """Triangle truss windows: equilateral grid, solid rim along the edge and round every hole, R2.5 corners."""
+    from shapely.geometry import Polygon as Pg
+    from shapely.ops import unary_union
+    keep = outline().buffer(-RIM).difference(unary_union([Point(*c).buffer(r/2 + BOSS, quad_segs=6) for c, r in holes(side)]))
+    h = TRI*math.sqrt(3)/2; out = []
+    for j in range(int((ZTOP-ZLOW)/h) + 2):
+        z0 = ZLOW + j*h
+        for i in range(-2, int((X1-X0)/TRI*2) + 4):
+            x = X0 + i*TRI/2 + (TRI/4 if j % 2 else 0)
+            up = (i + j) % 2 == 0
+            t = Pg([(x-TRI/2, z0), (x+TRI/2, z0), (x, z0+h)] if up else [(x-TRI/2, z0+h), (x+TRI/2, z0+h), (x, z0)])
+            w = t.buffer(-WEB/2, join_style=2).intersection(keep)
+            for g in getattr(w, 'geoms', [w]):
+                g = g.buffer(-RC, join_style=1, quad_segs=3).buffer(RC, join_style=1, quad_segs=3).simplify(0.1)
+                for q in getattr(g, 'geoms', [g]):
+                    if q.geom_type == 'Polygon' and q.area > 120: out.append(q)
+    return out
 def plate(side):
     yi = CY + side*(OUT-T)                     # inner face
     y0, y1 = sorted((yi, yi + side*T))
@@ -31,6 +50,11 @@ def plate(side):
     pts = [(x, -z) for x, z in list(outline().exterior.coords)[:-1]]
     s = cq.Workplane(pl).polyline(pts).close().extrude(y1-y0)
     for (x, z), d in holes(side): s = s.cut(cq.Workplane(pl).center(x, -z).circle(d/2).extrude(y1-y0))
+    W = None
+    for q in cutouts(side):
+        w = cq.Workplane(pl).polyline([(x, -z) for x, z in list(q.exterior.coords)[:-1]]).close().extrude(y1-y0).val()
+        W = w if W is None else W.fuse(w)
+    if W is not None: s = s.cut(cq.Workplane(obj=W))
     return s.val()
 ycyl = lambda x, z, r, a, b: cq.Solid.makeCylinder(r, abs(b-a), cq.Vector(x, min(a, b), z), cq.Vector(0, 1, 0))
 def standoffs(side):
@@ -48,13 +72,14 @@ def svg(side, path):
     P = outline(); W = X1-X0; H = ZTOP-ZLOW
     X = (lambda x: X1-x) if side > 0 else (lambda x: x-X0)   # drawn as seen from outside the robot
     ring = lambda c: 'M'+' L'.join(f'{X(x):.3f},{ZTOP-z:.3f}' for x, z in list(c)[:-1])+' Z'
-    d = [ring(Point(*c).buffer(r/2, 32).exterior.coords) for c, r in holes(side)] + [ring(P.exterior.coords)]
+    d = [ring(Point(*c).buffer(r/2, 32).exterior.coords) for c, r in holes(side)] + [ring(q.exterior.coords) for q in cutouts(side)] + [ring(P.exterior.coords)]
     open(path, 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.3f}mm" height="{H:.3f}mm" viewBox="0 0 {W:.3f} {H:.3f}">\n' + ''.join(f'<path d="{q}" fill="none" stroke="#ff0000" stroke-width="0.1"/>\n' for q in d) + '</svg>\n')
 def dxf(side, path):
     import ezdxf
     doc = ezdxf.new(); m = doc.modelspace(); X = (lambda x: X1-x) if side > 0 else (lambda x: x-X0)
     m.add_lwpolyline([(X(x), z-ZLOW) for x, z in outline().exterior.coords], close=True)
     for (x, z), r in holes(side): m.add_circle((X(x), z-ZLOW), r/2)
+    for q in cutouts(side): m.add_lwpolyline([(X(x), z-ZLOW) for x, z in q.exterior.coords], close=True)
     doc.saveas(path)
 if __name__ == '__main__':
     A = cq.Assembly(name='Side covers')
@@ -63,4 +88,4 @@ if __name__ == '__main__':
         A.add(cq.Workplane(obj=plate(side)), name=f'side cover {n}', color=cq.Color(.55, .75, .9))
         for k, (nm, s) in enumerate(standoffs(side)): A.add(cq.Workplane(obj=s), name=f'{nm} {n} {k}', color=cq.Color(.75, .78, .84))
         b = plate(side).BoundingBox(); print(n, [round(v, 1) for v in (b.xmin, b.xmax, b.ymin, b.ymax, b.zmin, b.zmax)], sorted({nm for nm, _ in standoffs(side)}))
-    A.export(f'{HERE}/side-covers.step'); print('area cm2', round(outline().area/100, 1))
+    A.export(f'{HERE}/side-covers.step'); print('area cm2', round(outline().area/100, 1), 'after cutouts', round((outline().area - sum(q.area for q in cutouts(1)))/100, 1), 'windows', len(cutouts(1)), len(cutouts(-1)))

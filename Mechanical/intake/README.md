@@ -1,6 +1,6 @@
 # Our intake (as built), 2026-12-12
 
-Modelled from photos, then corrected from a second video measured against a rule (IMG_9422). In the Fusion design `Robot - 6mm frames` (version 14) as the component `Team intake`, in front of the Transfer's own intake roller, which stays.
+Modelled from photos, then corrected from a second video measured against a rule (IMG_9422). In the Fusion design `Robot - 6mm frames` (version 16) as the component `Team intake`, in front of the Transfer's own intake roller, which stays.
 `team_intake.py` makes `team-intake.step` and `flower-arch-v2.step` (same frame as the Fusion design: front is -x, right is +y, floor z -35.64).
 
 | Stowed | Deployed | Flower arch v2 (proposal) |
@@ -11,7 +11,7 @@ Modelled from photos, then corrected from a second video measured against a rule
 - **Height:** the whole fixed intake (roller, motor, chain, channels, support angles) sits 29 mm higher than first modelled, from the team: 50 mm wheels and just room for a Pollen under them. Servos, pivot and side flaps unchanged.
 - **Fixed to the frame:** roller, wheels, drums, chain, motor, upper and lower channels, side flaps, servos and their blocks. The first model wrongly swung all of this.
 - **Swings on the two servos:** a 144 mm goBILDA 1121 channel on each servo hub (28 mm from its rear end), and the white arch bolted to both channels.
-- Joint `Intake arms (servos)`, axis x -294, z 90 along y. In Fusion **negative is forward**: 0 = standing up (stowed), -90 = flat, crossbar resting on the floor, +23 = leaned back. Joint limits -90 (flat on the floor) to +23 (leaned back for the start); Fusion refuses angles outside them.
+- Joint `Intake arms (servos)`, axis x -294, z 90 along y. In Fusion **negative is forward**: 0 = standing up (stowed), -90 = flat, crossbar resting on the floor, +30 = leaned back for the start (the joint's rest pose). Joint limits -90 (flat on the floor) to +35; Fusion refuses angles outside them.
 
 ## What's in it
 | Part | Size (mm) | Where |
@@ -38,13 +38,12 @@ Idea: let the drivetrain do the pull. Drop the bar flat behind the Pollen, then 
 - `flower-arch-v2.step`. To see it in Fusion, turn on `Flower arch v2 (proposal)` and hide `arch crossbar` and `gold studs`.
 
 ## 18 in start size
-- The robot's rear is x +95.8 (the sideways odometry pod's two screw heads; the frame ends at 93.6), so the 18 in front line is x -361.4.
-- **Fixed intake:** the lower channel front at x -363.6 is already 2.2 mm over the line in CAD (positions are ±20 mm). Button-head pod screws or the real measurement may settle it.
-- **Stowed upright** (0°), the crossbar sticks out to x -419.6, 58 mm past the line: about 20.3 in long.
-- **Leaned back 23°**, the front of the crossbar is at x -360.2, only 1.2 mm inside the line. With ±8 mm on the pivot that's not a sure pass: lean further (about 26°) or move the arch back. Height is fine (top about 340 above the floor).
-- The servos would have to hold that lean during the start check. A printed stow rest would be safer; its position hasn't been picked.
+- Fusion has a clear `18 in start box (clear)`: a 457.2 mm cube from the rear (x +95.8, the sideways pod screw heads) to x -361.4, centred on the robot, from the floor up.
+- **Start pose: arms leaned back 30°.** The arch's front is then x -340, 21 mm inside the box (covers the ±8 mm pivot error). Top of the arch about 343 above the floor. No clashes from +35 to -90.
+- At 0° (upright) the arch sticks 58 mm out of the box; 23° only just fits (1 mm). Set the servos' start position to the +30° lean, and check the servo can hold it (or add a stop).
+- **Still outside:** only the lower intake channel's front face, by 2.2 mm in CAD (positions ±20 mm). Measure the real robot in a box.
 
-## Checked in CAD (version 14)
+## Checked in CAD (version 16)
 - **Arms and arch:** swept at +23, 0, -45, -60, -85 and -90. No overlap with the robot, the side covers or the shooter. The only hits are between bodies inside the wheel model itself.
 - **Side covers:** extended over the intake with no overlaps. The only hits are between bodies inside the REV hub models.
 
