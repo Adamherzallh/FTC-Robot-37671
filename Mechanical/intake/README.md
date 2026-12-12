@@ -1,37 +1,53 @@
 # Our intake (as built), 2026-12-12
 
-Modelled from photos and a short video of the real robot, measured against a steel rule. In the Fusion design `Robot - 6mm frames` (version 9) as the component `Team intake`, in front of the Transfer's own intake roller, which stays.
-`team_intake.py` makes `team-intake.step` (same frame as the Fusion design: front is -x, right is +y, floor z -35.64).
+Modelled from photos, then corrected from a second video measured against a rule (IMG_9422). In the Fusion design `Robot - 6mm frames` (version 11) as the component `Team intake`, in front of the Transfer's own intake roller, which stays.
+`team_intake.py` makes `team-intake.step` and `flower-arch-v2.step` (same frame as the Fusion design: front is -x, right is +y, floor z -35.64).
 
-![Team intake in Fusion](team-intake.png)
+| Stowed | Deployed | Flower arch v2 (proposal) |
+|---|---|---|
+| ![](intake-stowed.png) | ![](intake-deployed.png) | ![](flower-arch-v2.png) |
+
+## What moves
+- **Fixed to the frame:** roller, wheels, drums, chain, motor, upper and lower channels, side flaps, servos and their blocks. The first model wrongly swung all of this.
+- **Swings on the two servos:** a 144 mm goBILDA 1121 channel on each servo hub (28 mm from its rear end), and the white arch bolted to both channels.
+- Joint `Intake arms (servos)`, axis x -294, z 90 along y. In Fusion **negative is forward**: 0 = standing up (stowed), -90 = flat, crossbar resting on the floor, +23 = leaned back. Limits -95 to +25.
 
 ## What's in it
 | Part | Size (mm) | Where |
 |---|---|---|
 | Roller shaft, 8 mm REX | 250 long | x -312, z 31.4 (67 above the floor) |
-| Black wheels | 4x Ø40: 2 narrow (14 wide), 2 end wheels with spoked boss (21-24 wide) | y +105, +37, -36, -100 |
+| Black wheels | 4x Ø40 | y +105, +37, -36, -100 |
 | Green printed drums | 3x Ø42 x 24 | y +66, -8, -74 |
-| Clamp hub, collar, 3 yellow rings | | on the shaft |
-| Roller motor, goBILDA 5203 (rpm not known, label taped over) | Ø36 x 112 + output shaft | inside the upper channel, x -337.5, z 82 |
-| Chain drive | 7T to 7T printed REX sprockets, 8 mm pitch chain, 1:1 | y +18 plane |
-| Upper channel | 384 long, 48 x 24 | z 57-105 |
-| Lower channel | 240 long, 48 x 24 | z 7-55, front face x -363.6 |
-| Bearing plates + support angles | | each end of the shaft |
-| Servos | 2: goBILDA 2000-0025-0002 (left), a grey 2000 series (right), on aluminium blocks | axis x -318, z 88 |
-| End plates on the servo hubs | 145 x 48 | outside the rails, above the front wheels |
-| White printed arch (for the Flower) | crossbar 340 wide, 2 halves, legs on the end plates | drawn swung forward |
-| White side flaps | 2, curved bottom edge | just ahead of the front wheels |
+| Roller motor, goBILDA 5203 (rpm not known) | Ø36 x 112 | inside the upper channel, x -337.5, z 82 |
+| Chain drive | 7T to 7T, 8 mm pitch, 1:1 | y +18 plane |
+| Upper / lower channel | 384 / 240 long, 48 x 24 | z 57-105 / 7-55, lower front face x -363.6 |
+| Servos | 2x 2000 series on aluminium blocks | spline x -294, z 90 |
+| Arm channels | 2x goBILDA 1121, 144 long, flanges outboard | y ±197..±221, inside the side covers |
+| Arch legs | white printed, 4 thick, straight then bending forward | on the channels' outer faces |
+| Arch crossbar | 390 long, 56 deep, 4 thick, 20 mm lip, 2 halves, gold studs | 124 mm ahead of the pivot |
 
-## Motion
-- Joint `Intake pivot (servos)`: everything except the two servos and their blocks turns on the servo axis (x -318, z 88, along y): roller, channels, motor, chain, end plates, arch and side flaps.
-- Drawn at 0 deg with the arch swung forward (crossbar at x -488, about 125 mm past the 18 in front line). Turn the joint to see other poses.
+## Flower arch v2 (proposal, hidden in Fusion)
+Idea: let the drivetrain do the pull. Drop the bar flat behind the Pollen, then drive back so the lip rakes it over the Flower's lower ring to the roller.
+- **Rake lip:** 28 mm tall, leaning about 12° away from the Pollen, so nothing hooks on the Flower (G415).
+- **Shorter wall:** 47 mm instead of 56, which keeps the arm's widest sweep (at about 54°) about 11 mm inside the 24 in expansion limit. The current bar is only about 4 mm inside it.
+- **Bar ends:** 30° x 20 mm lead-in chamfers.
+- **Skids:** one row of Ø6 domes in place of the 2 stud rows.
+- **Servo angles:** stow at +23 (leaned back), drive on the floor at -90, pull at -85 to -88.
+- Only the crossbar changes. Legs, channels and bolts stay.
+- `flower-arch-v2.step`. To see it in Fusion, turn on `Flower arch v2 (proposal)` and hide `arch crossbar` and `gold studs`.
 
-## Checked
-- No overlap with the rest of the CAD at 0 deg (one 1 mm overlap of the left support angle with the rail was fixed).
+## 18 in start size
+- **Stowed upright** (0°), the crossbar sticks out to x -419.6, about 56 mm past the 18 in front line (about -363 with the rear at +94). The robot would be about 20.2 in long.
+- **Leaned back 23°**, the front of the crossbar is at x -360, about 3 mm inside the line. Height is fine (top about 340 above the floor).
+- The servos would have to hold that lean during the start check. A printed stow rest would be safer; its position hasn't been picked.
 
-## Not known, measure on the robot
-- Absolute x and z of everything: about +-20 mm. Wheel and drum diameters about +-2.
-- How the support angles and servo blocks fix to the frame, and whether the roller really pivots with the servos (modelled that way, per the team).
-- Motor model and rpm, chain link count and tensioning.
-- Arch shape and its pose at the start of a match; servo travel.
-- Whether the robot fits 18 in long with the intake folded.
+## Checked in CAD (version 11)
+- **Arms and arch:** swept at +23, 0, -45, -60, -85 and -90. No overlap with the robot, the side covers or the shooter. The only hits are between bodies inside the wheel model itself.
+- **Side covers:** extended over the intake with no overlaps. The only hits are between bodies inside the REV hub models.
+
+## Not verified, measure on the robot
+- **Pivot:** x -294 is ±8 mm, judged from the wheel. The channels in the video suggest about -310. Measure hub to upper-channel front with a caliper.
+- **Arm fit:** the arm channel clears the front tyre by only about 1 to 4 mm. The flange tips clear the covers by only 3.2 mm. Check both before cutting the covers.
+- **Less certain:** the lip shape, the stud layout, the left servo's exact y, the servo travel, and the roller motor rpm.
+- **Flower size:** the opening's width, its 10 mm lip and its depth aren't confirmed (manual figures only). A 390 mm bar may be wider than the opening.
+- **v2 is untested:** print three lip heights (24, 28, 32) and try them on a real Pollen.

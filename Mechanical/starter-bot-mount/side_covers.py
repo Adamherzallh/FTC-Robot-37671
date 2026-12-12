@@ -7,7 +7,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 T = 3.0                         # sheet; material not chosen yet
 CY = -2.0                       # robot centre line
 OUT = 226.7                     # outer face from centre: wheels (moved 5 mm in) reach 221.4..221.7, 2 mm gap to the cover; the 18 in limit is 228.6
-X0, X1, ZTOP, ZLOW = -298., 80., 170., -5.   # covers both tyres (x -295..74), bottom edge 30.6 mm above the floor
+X0, X1, ZTOP, ZLOW = -363., 80., 215., -5.   # front edge x -363 covers the intake (lower channel front -363.6, 18 in line about -363.2); bottom 30.6 above the floor
+OUTLINE = [(X0, ZLOW), (X1, ZLOW), (X1, 170.), (-255., 170.), (-255., ZTOP), (-345., ZTOP), (-345., 112.), (X0, 112.)]   # raised over the stowed intake arms (top z 206)
+INTAKE = (-340., 32.)           # front support: M4 standoff off the intake's shaft support angle (below the arm sweep)
+SUP_OUT = {-1: -132., 1: 128.}  # outer faces of the intake support angles (y)
 HUB = {-1: (-104., 93.5), 1: (-80., 93.5)}
 HUB_FLANGE = {-1: -128.6, 1: 124.6}   # outer face of the hub corner flanges (y)
 FRONT = (-184., 96.)            # new 4.3 hole in each side frame for the front standoff
@@ -17,10 +20,10 @@ RAIL_OUT = {-1: -182., 1: 178.}  # rail outer faces (y)
 SKIP = {1: (64, -44)}           # right hub corner x -16, z 49.5 hits the right rear tyre: it keeps its stock M3x14
 corners = lambda side: [(a, b) for a in (-64, 64) for b in (-44, 44) if SKIP.get(side) != (a, b)]
 def outline():
-    return Polygon([(X0,ZLOW),(X1,ZLOW),(X1,ZTOP),(X0,ZTOP)]).buffer(-10, join_style=1).buffer(10, join_style=1)   # R10 corners
+    return Polygon(OUTLINE).buffer(-10, join_style=1).buffer(10, join_style=1).buffer(5, join_style=1).buffer(-5, join_style=1)   # R10 outside, R5 inside corners
 def holes(side):
     hx, hz = HUB[side]
-    return [((hx+a, hz+b), 3.4) for a, b in corners(side)] + [(FRONT, 4.3), (RAIL, 4.3)]
+    return [((hx+a, hz+b), 3.4) for a, b in corners(side)] + [(FRONT, 4.3), (RAIL, 4.3), (INTAKE, 4.3)]
 def plate(side):
     yi = CY + side*(OUT-T)                     # inner face
     y0, y1 = sorted((yi, yi + side*T))
@@ -39,6 +42,7 @@ def standoffs(side):
             S.append((f'M3 standoff {abs(yi-HUB_FLANGE[side]):.1f}', ycyl(x, z, 2.75, HUB_FLANGE[side], yi).cut(ycyl(x, z, 1.5, -300, 300))))
     S.append((f'M4 standoff {abs(yi-FRAME_OUT[side]):.1f}', ycyl(*FRONT, 3.0, FRAME_OUT[side], yi).cut(ycyl(*FRONT, 2.0, -300, 300))))
     S.append((f'M4 rail standoff {abs(yi-RAIL_OUT[side]):.1f}', ycyl(*RAIL, 3.0, RAIL_OUT[side], yi).cut(ycyl(*RAIL, 2.0, -300, 300))))
+    S.append((f'M4 intake standoff {abs(yi-SUP_OUT[side]):.1f}', ycyl(*INTAKE, 3.0, SUP_OUT[side], yi).cut(ycyl(*INTAKE, 2.0, -300, 300))))
     return S
 def svg(side, path):
     P = outline(); W = X1-X0; H = ZTOP-ZLOW
