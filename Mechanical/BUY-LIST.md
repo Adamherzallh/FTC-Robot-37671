@@ -95,6 +95,7 @@ Counts are already de-duplicated across subsystems (motor mounts, Transfer screw
 | Round M4 standoff, about 32 mm (31.6 left, 31.8 right) | unknown | 4 | Xfer | Short arm standoffs. CAD length. |
 | Round M4 standoff, 121.7 mm | unknown | 2 | Cov | Cover front point. Custom; re-measure after cover offset is final. |
 | Round M4 standoff, 43.7 mm | unknown | 2 | Cov | Cover rail point. Custom. |
+| Round M4 standoff, 93.7 mm | unknown | 2 | Cov | Cover intake point, on the intake support angle. Custom. |
 | M3 standoff 15 mm, female-female | unknown | 8 | Mount | 4 per hub. Both ends female. |
 | M3 standoff 97.1 mm, female-female | unknown | 7 | Cov | Hub corner to cover. Non-standard: custom or cut. Measure after wheel move. |
 | 12 AF hex M5 standoff 120.4 mm, tapped both ends | unknown | 2 | Shoot | Tie rods. Custom length. |
@@ -131,7 +132,7 @@ Counts are already de-duplicated across subsystems (motor mounts, Transfer screw
 | Part | Part no. | Qty | Used in | Note |
 |---|---|---|---|---|
 | Birch ply 6 mm | unknown | 1 piece, at least 300 x 400 mm | Mount | Both side frames nest in 272 x 348. Extra for the test hole and re-cuts. |
-| 3 mm sheet for side covers | unknown | 1 piece, at least 400 x 400 mm | Cov | Material not chosen. Do not laser polycarbonate: use ply or acrylic, or cut PC another way. |
+| 3 mm sheet for side covers | unknown | 1 piece, at least 450 x 450 mm (two 441 x 220 plates) | Cov | Material not chosen. Do not laser polycarbonate: use ply or acrylic, or cut PC another way. |
 | 3 mm ply or acrylic offcut (gate plate 100 x 65, shooter +x plate 242 x 134) | unknown | 1 piece, about 250 x 210 mm | Gate, Shoot | Gate plate material not stated. Can come from the cover sheet if same material. |
 | 4 mm sheet (ply assumed) for shooter -x plate 242 x 134 + guide-pin ring | unknown | 1 piece, at least 245 x 140 mm | Shoot | Material not stated. Ply holds the guide pin less stiffly than V6.md asks. |
 | PETG filament | unknown | 2 spools (1 kg) | Mount, Xfer, Shoot | Sliced prints alone are 891 g. Shared by all PETG parts. |
@@ -166,7 +167,7 @@ Stock for all of these is in the Buy tables above.
 |---|---|---|---|
 | Side frame left, right | Laser | 6 mm birch ply | starter-bot-mount/laser/side-frame-left-6mm.svg, side-frame-right-6mm.svg |
 | Gate plate | Laser | 3 mm (ply or acrylic, open) | starter-bot-mount/laser/gate-plate-3mm.svg |
-| Side cover left, right (378 x 175, R10) | Laser/CNC | 3 mm (open) | starter-bot-mount/laser/side-cover-left/right-3mm.svg/.dxf |
+| Side cover left, right (441 x 220, R10, stepped over the intake arms) | Laser/CNC | 3 mm (open) | starter-bot-mount/laser/side-cover-left/right-3mm.svg/.dxf |
 | Shooter -x side plate | Laser | 4 mm (ply assumed) | starter-bot-mount/laser/shooter-side-plate-minus-x-4mm.svg |
 | Shooter +x side plate | Laser | 3 mm ply | starter-bot-mount/laser/shooter-side-plate-plus-x-3mm.svg |
 | Shooter guide-pin ring, 8 mm | Laser | 4 mm sheet | starter-bot-mount/laser/shooter-guide-pin-ring-4mm.svg |
@@ -199,7 +200,7 @@ Stock for all of these is in the Buy tables above.
 - Intake and Transfer motors: no source gives the 1620 rpm part number. Code says 1620 rpm; Mechanical/README.md says 5203-2402-0051 and 1150 rpm. Decide ratios, then order.
 - Can the Starter Bot's removed intake and shooter motors be reused? Not documented.
 - No Starter Bot kit bill of materials in the repo: M4 hardware, e-clips, shafts, bearings may already be in the kit.
-- Rail gap not measured: measure before ordering custom standoffs (30.0, 43.7, 53, 97.1, 121.7 mm are CAD values).
+- Rail gap not measured: measure before ordering custom standoffs (30.0, 43.7, 53, 93.7, 97.1, 121.7 mm are CAD values).
 - Arm standoff lengths (56, 53, about 32 mm) and arm screw lengths (about 35-40 mm) are model-derived: measure.
 - Gate plate and side cover material not chosen. Do not laser polycarbonate.
 - 4 mm shooter plate and ring material not stated (ply assumed); ply may be too soft for the guide pin.
