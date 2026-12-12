@@ -66,16 +66,16 @@ Take the four wheels off first. Screws go in from inside the rail, and the key r
 One 3 mm plate down each side, over the tyres, hubs, rear motors and side frames. Material not chosen yet (clear polycarbonate or ply). Made by `side_covers.py`.
 - **Move all four wheels 5 mm in first:** loosen the pinch screw on each wheel's clamping hub, slide wheel and hub 5 mm toward the rail, re-tighten. The wheel's inner face then sits 2.9 mm from the rail and the axle end 5 mm into the wheel's centre. Measure at least 2 mm to the rail screw heads and spin each wheel by hand.
 - Cut laser/side-cover-left-3mm.svg and side-cover-right-3mm.svg (DXF too), drawn as seen from outside. 441 x 220 mm, 802 cm2 each.
-- Front end covers our intake: it reaches x -361, just inside the 18 in line (x -361.4; the lower intake channel's front face is 2.6 mm further forward) and rises to z 215 over the stowed servo arms (x -345 to -255). The arms swing inside the covers, with their flange tips 3.2 mm from the inner face.
+- Front end covers our intake: it reaches x -361, just inside the 18 in line (x -361.4; the lower intake channel's front face is 2.6 mm further forward) and z 140 over the raised intake, then rises to z 215 over the stowed servo arms (x -345 to -255). The arms swing inside the covers, with their flange tips 3.2 mm from the inner face.
 - Outer face 226.7 mm from the robot centre line, 2 mm outside the moved tyres. Robot is 453.5 mm wide, limit 457.2. Bottom edge at z -5, 30.6 mm above the floor, so the top two thirds of each tyre is covered.
 - Left side hangs on 7 points, right side on 6:
   - Hub corners (4 left, 3 right): take out the M3x14 hub screw and fit an M3 x 22 threaded stud (6 mm into the hub standoff, through the hub corner), then an M3 female standoff 97.1 mm long on the stud, clamping the hub corner. M3x8 + washer through the cover into each. The right hub's lower rear corner (x -16, z 49.5) keeps its stock M3x14: a standoff there would hit the right rear tyre.
   - Front point: M4 round standoff 121.7 mm from the side frame's outer face at x -184, z 96 (new 4.3 hole, already in the frame SVGs and build.py). M4x12 from inside the frame, M4x8 through the cover.
-  - Intake point: M4 standoff 93.7 mm from the outer face of the intake's shaft support angle at x -340, z 32, below the arm sweep. The support angle's own fixing isn't known: check it's solid before using it.
+  - Intake point: M4 standoff 93.7 mm from the outer face of the intake's shaft support angle at x -340, z 61, below the arm sweep. The support angle's own fixing isn't known: check it's solid before using it.
   - Rail point: M4 standoff 43.7 mm on the existing rail hole at x -87, z 16 (rail centre row), nothing inside the channel there. M4x8 from inside the channel, M4x8 through the cover. Holds the bottom edge off the tyres.
 - Rear end overhangs the last support by about 100 mm on each side: check it doesn't flap into the rear tyre.
 - The hubs and wheels now come off only after their cover. Cables and the battery and power-switch spots are not in the CAD: cut access holes once they're placed.
-- Fusion design version 12: no overlaps with the rest of the CAD, wheels and the intake arms over their whole swing included. Frames in Fusion don't show the new front hole.
+- Fusion design version 14: no overlaps with the rest of the CAD, wheels and the intake arms over their whole swing included. Frames in Fusion don't show the new front hole.
 
 ## Servo gate
 Holds the top ball at the start of the bend until you shoot. The finger comes up through the 20 mm gap between the two rear arms.

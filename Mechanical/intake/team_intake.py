@@ -7,8 +7,10 @@ Arm frame: f = forward when stowed (upright), u = up from the pivot. Stowed (0 d
 Accuracy: about +-2 mm on wheel sizes, +-8 mm on the pivot, +-20 mm on other absolute x and z. See README.md."""
 import os, math, cadquery as cq
 HERE = os.path.dirname(os.path.abspath(__file__))
-SX, SZ = -312.0, 31.4            # roller shaft axis
-MX, MZ = -337.5, 82.0            # motor axis
+POLLEN, WR = 71.1, 25.0          # Pollen dia; intake wheels are 50 mm (team, 2026-12-12)
+DZ = (-35.64 + POLLEN + WR) - 31.4   # raise the fixed intake so a Pollen just fits under the wheels (+29.1)
+SX, SZ = -312.0, 31.4            # roller shaft axis as first measured (raised by DZ at the end)
+MX, MZ = -337.5, 82.0            # motor axis (raised by DZ)
 PX, PZ = -294.0, 90.0            # servo / arm pivot axis
 CY = -2.0                        # robot centre line
 
@@ -35,9 +37,9 @@ BLACK, GREEN, YEL, ALU, GREY, WHITE, GOLD = (.1, .1, .1), (.35, .8, .25), (.95, 
 # ---------- fixed ----------
 F('roller shaft 8 mm REX 250', ycyl(SX, SZ, 4, -127, 123), ALU)
 for i, (a, b) in enumerate([(95, 116.5), (30, 44), (-43, -28), (-112, -88)]):
-    F(f'black wheel 40 {i+1}', ycyl(SX, SZ, 20, a, b).cut(ycyl(SX, SZ, 4, -200, 200)), BLACK)
+    F(f'black wheel 50 {i+1}', ycyl(SX, SZ, WR, a, b).cut(ycyl(SX, SZ, 4, -200, 200)), BLACK)
 for n, (a, b) in zip('ABC', [(53.5, 77.5), (-19.5, 4.5), (-86, -62)]):
-    F(f'green drum 42 {n}', ycyl(SX, SZ, 21, a, b).cut(ycyl(SX, SZ, 4, -200, 200)), GREEN)
+    F(f'green drum 52 {n}', ycyl(SX, SZ, 26, a, b).cut(ycyl(SX, SZ, 4, -200, 200)), GREEN)
 for n, (a, b) in zip('ABC', [(50, 53.5), (-23, -19.5), (-90, -86)]):
     F(f'yellow ring {n}', ycyl(SX, SZ, 8, a, b).cut(ycyl(SX, SZ, 4, -200, 200)), YEL)
 F('clamp hub', ycyl(SX, SZ, 9, 77.5, 95).cut(ycyl(SX, SZ, 4, -200, 200)), ALU)
@@ -66,6 +68,9 @@ for n, (a, b) in (('right', (113, 165)), ('left', (-169, -117))):      # white c
 for n, s in (('right', 1), ('left', -1)):                                # spline 10 mm from the servo's rear end
     F(f'servo {n} 2000 series', box(-324, -284, *((133, 173) if s > 0 else (-177, -137)), 80, 100), (.25, .25, .27))
     F(f'servo blocks {n}', box(-306, -282, *((173, 184) if s > 0 else (-188, -177)), 78, 102).cut(ycyl(PX, PZ, 4, -300, 300)), ALU)
+
+KEEP = ('side flap', 'servo')                                            # these stay where they were; the rest of the fixed intake goes up DZ
+FIX[:] = [(n, s if n.startswith(KEEP) else s.translate((0, 0, DZ)), c) for n, s, c in FIX]
 
 # ---------- swinging arms + arch (as built) ----------
 LEG = [(-17, 42), (-17, 103), (-15, 110), (-11, 117), (-4, 123), (2, 127), (14, 135), (27, 142), (48, 150), (61, 153), (87, 160),
