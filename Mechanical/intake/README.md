@@ -1,6 +1,6 @@
 # Our intake (as built), 2026-12-12
 
-Modelled from photos, then corrected from a second video measured against a rule (IMG_9422). In the Fusion design `Robot - 6mm frames` (version 12) as the component `Team intake`, in front of the Transfer's own intake roller, which stays.
+Modelled from photos, then corrected from a second video measured against a rule (IMG_9422). In the Fusion design `Robot - 6mm frames` (version 13) as the component `Team intake`, in front of the Transfer's own intake roller, which stays.
 `team_intake.py` makes `team-intake.step` and `flower-arch-v2.step` (same frame as the Fusion design: front is -x, right is +y, floor z -35.64).
 
 | Stowed | Deployed | Flower arch v2 (proposal) |
@@ -10,7 +10,7 @@ Modelled from photos, then corrected from a second video measured against a rule
 ## What moves
 - **Fixed to the frame:** roller, wheels, drums, chain, motor, upper and lower channels, side flaps, servos and their blocks. The first model wrongly swung all of this.
 - **Swings on the two servos:** a 144 mm goBILDA 1121 channel on each servo hub (28 mm from its rear end), and the white arch bolted to both channels.
-- Joint `Intake arms (servos)`, axis x -294, z 90 along y. In Fusion **negative is forward**: 0 = standing up (stowed), -90 = flat, crossbar resting on the floor, +23 = leaned back. Limits -95 to +25.
+- Joint `Intake arms (servos)`, axis x -294, z 90 along y. In Fusion **negative is forward**: 0 = standing up (stowed), -90 = flat, crossbar resting on the floor, +23 = leaned back. Joint limits -90 (flat on the floor) to +23 (leaned back for the start); Fusion refuses angles outside them.
 
 ## What's in it
 | Part | Size (mm) | Where |
@@ -43,7 +43,7 @@ Idea: let the drivetrain do the pull. Drop the bar flat behind the Pollen, then 
 - **Leaned back 23°**, the front of the crossbar is at x -360.2, only 1.2 mm inside the line. With ±8 mm on the pivot that's not a sure pass: lean further (about 26°) or move the arch back. Height is fine (top about 340 above the floor).
 - The servos would have to hold that lean during the start check. A printed stow rest would be safer; its position hasn't been picked.
 
-## Checked in CAD (version 12)
+## Checked in CAD (version 13)
 - **Arms and arch:** swept at +23, 0, -45, -60, -85 and -90. No overlap with the robot, the side covers or the shooter. The only hits are between bodies inside the wheel model itself.
 - **Side covers:** extended over the intake with no overlaps. The only hits are between bodies inside the REV hub models.
 
