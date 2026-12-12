@@ -24,6 +24,8 @@ Counts are already de-duplicated across subsystems (motor mounts, Transfer screw
 | REV Control Hub | REV-31-1595 | 1 | Elec | P/N is the CAD name. Skip if the team owns one. |
 | REV Expansion Hub | REV-31-1153 | 1 | Elec | P/N is the CAD name. Skip if owned. |
 | goBILDA 4-Bar Odometry Pod, 32 mm wheel | 3110-0001-0002 | 2 | Mount | 1 forward, 1 sideways. No Pinpoint computer. |
+| Limelight 3A camera | unknown (Limelight 3A) | 1 | Shoot | Rear-facing on the shooter, see Mechanical/limelight. Skip if owned. |
+| USB-C to USB-A cable for the Limelight | unknown | 1 | Elec | To the Control Hub blue USB 3.0 port. Length: measure. |
 | Odometry pod encoder cables | unknown | 2 | Elec | Assumed. Pod's own cable may reach: measure. |
 | Motor/encoder cables, mechanism motors | unknown | 3 | Elec | Assumed. Flywheel, intake, Transfer. Measure first. |
 | Servo extension cables, 3-pin | unknown | 2 | Elec | Assumed. May not be needed. |
