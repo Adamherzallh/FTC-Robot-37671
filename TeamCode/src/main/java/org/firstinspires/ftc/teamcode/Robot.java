@@ -27,8 +27,9 @@ public class Robot {
         hw.stopDrive();
         hw.stopFeeders();
         // Transfer must be stopped before the gate closes
-        try { Thread.sleep((long) (RobotConstants.TRANSFER_STOP_S * 1000)); }
-        catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        // busy-wait, not Thread.sleep: at STOP the thread is interrupted and sleep would return at once
+        com.qualcomm.robotcore.util.ElapsedTime t = new com.qualcomm.robotcore.util.ElapsedTime();
+        while (t.seconds() < RobotConstants.TRANSFER_STOP_S) { Thread.yield(); }
         hw.setGateOpen(false);
         shooter.setGateOpen(false);
     }

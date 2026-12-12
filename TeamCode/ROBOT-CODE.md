@@ -42,7 +42,7 @@ Blue = red rotated 180 deg (`BLUE_IS_ROTATION_OF_RED`; set false for mirror).
 5. Gate: closed must be fully closed, open = 34 deg. Fix `GATE_CLOSED_POS`, `GATE_OPEN_SIGN`. Confirm the Transfer stops before the gate closes.
 6. Hood: find real min/max, set `HOOD_MIN/MAX` and the three `PRESET_HOOD` values.
 7. Flywheel: positive velocity must spin the right way (`DIR_FLYWHEEL`). Tune `FLYWHEEL_P/I/D/F`, `AT_SPEED_*`, then the preset rpm on the field.
-8. Auto: first run "park only" (A off), then shoot. Measure start tile, shoot spot, LOADING ZONE x (`PARK_X`), CELL positions, `SHOOTER_YAW_OFFSET_DEG`, and which CELL is up.
+8. Auto: first run "park only" (A off), then shoot. Measure start tile, shoot spot, LOADING ZONE x (`PARK_X`), CELL positions, `SHOOTER_YAW_OFFSET_DEG` (180 = the shooter fires out the rear, which is what the mech docs say; check on the first shot), and which CELL is up. If the robot does not reach the shoot spot in time, auto skips the shot and parks.
 
 ## Placeholders / untested
 

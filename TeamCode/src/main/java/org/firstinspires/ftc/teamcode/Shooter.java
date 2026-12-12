@@ -186,7 +186,9 @@ public class Shooter {
                 }
                 break;
             case FEEDING:
-                if (timer.seconds() >= FEED_PER_BALL_S) {
+                if (hw.isTransferCut()) {
+                    timer.reset(); // no ball moves while the current guard has the Transfer cut: don't count it
+                } else if (timer.seconds() >= FEED_PER_BALL_S) {
                     ballsFed++;
                     feed(false);
                     state = State.RECOVER;
@@ -204,6 +206,8 @@ public class Shooter {
                     feed(true);
                     state = State.FEEDING;
                     timer.reset();
+                } else if (!spinning || timer.seconds() > RECOVER_ABORT_S) {
+                    enterStopping(); // flywheel off or never recovered: stop instead of waiting forever
                 }
                 break;
             case STOPPING:

@@ -91,6 +91,7 @@ public final class RobotConstants {
     public static final double FEED_PER_BALL_S = 0.45;        // transfer+intake run time per ball (no ball sensor)
     public static final double RECOVER_MIN_S = 0.12;          // pause between balls
     public static final double RECOVER_TIMEOUT_S = 1.0;       // wait for flywheel to recover
+    public static final double RECOVER_ABORT_S = 3.0;         // flywheel never recovers between balls: stop the sequence
     public static final double TRANSFER_STOP_S = 0.15;        // transfer stopped this long before gate closes
     public static final int PRELOAD_COUNT = 4;                // [CAD/rules] G407, 10.3.4
     public static final int TELEOP_SHOOT_ALL_COUNT = 4;       // G407 possession limit
@@ -129,7 +130,7 @@ public final class RobotConstants {
     // ---------------------------------------------------------------- field (INFERRED) [PLACEHOLDER]
     // Frame: origin field centre, red wall y=-72, blue wall y=+72, audience x=+72, heading 0 = +x, CCW+.
     // Not stated in the BIOBUZZ manual text; measure on the real field.
-    public static final double SHOOTER_YAW_OFFSET_DEG = 0.0;  // [VERIFY] angle of shot direction vs robot front, CCW+
+    public static final double SHOOTER_YAW_OFFSET_DEG = 180.0; // [VERIFY] shot direction vs robot front, CCW+; shooter v6 fires out the REAR
     // true = blue is red rotated 180 deg (GARDENS in opposite corners hint); false = mirrored across x axis.
     public static final boolean BLUE_IS_ROTATION_OF_RED = true;
 

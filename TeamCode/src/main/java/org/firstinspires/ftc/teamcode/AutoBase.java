@@ -53,8 +53,8 @@ public abstract class AutoBase extends LinearOpMode {
             if (shoot) {
                 robot.shooter.setPreset(AUTO_PRESET);
                 robot.shooter.setSpinning(true); // spin up while driving
-                goTo(shootPose(a, startSpot, cell), AUTO_MAX_POWER, AUTO_MOVE_TIMEOUT_S);
-                robot.shooter.startShot(PRELOAD_COUNT, true);
+                boolean there = goTo(shootPose(a, startSpot, cell), AUTO_MAX_POWER, AUTO_MOVE_TIMEOUT_S);
+                if (there) robot.shooter.startShot(PRELOAD_COUNT, true); // never shoot from the wrong spot
                 ElapsedTime t = new ElapsedTime();
                 while (opModeIsActive() && robot.shooter.isBusy() && t.seconds() < AUTO_SHOT_TIMEOUT_S) {
                     robot.update();
